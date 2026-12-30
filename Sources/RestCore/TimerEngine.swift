@@ -5,10 +5,7 @@ public enum TrackingMode: String, Codable, CaseIterable { case automatic, contin
 public enum ReminderStyle: String, Codable, CaseIterable { case strict, flexible, soundOnly }
 public enum BackgroundStyle: String, Codable, CaseIterable { case theme, forest, dusk, plain, custom }
 public enum AppTheme: String, Codable, CaseIterable {
-    // Keep the stored identifiers so existing selections survive the redesign.
-    case dopamine
-    case midnight = "surreal"
-    case paper = "blackTech"
+    case dopamine, twinDial
     public static let defaultTheme: Self = .dopamine
 }
 
@@ -34,7 +31,10 @@ public struct Settings: Codable, Equatable {
     // Optional storage lets snapshots from older versions decode without losing their data.
     public var themeChoice: String? = AppTheme.defaultTheme.rawValue
     public var theme: AppTheme {
-        get { themeChoice.flatMap(AppTheme.init(rawValue:)) ?? .defaultTheme }
+        get {
+            if themeChoice == "surreal" || themeChoice == "blackTech" { return .twinDial }
+            return themeChoice.flatMap(AppTheme.init(rawValue:)) ?? .defaultTheme
+        }
         set { themeChoice = newValue.rawValue }
     }
     public var hasStarted = false
@@ -46,6 +46,8 @@ public struct Settings: Codable, Equatable {
             if background != .custom { background = .theme }
             theme = .defaultTheme
         }
+        // Write the current identifier on the next save, including for retired themes.
+        themeChoice = theme.rawValue
         func bound(_ x: Double, _ lo: Double, _ hi: Double, _ fallback: Double) -> Double {
             x.isFinite ? min(hi, max(lo, x)) : fallback
         }
@@ -60,8 +62,13 @@ public struct Settings: Codable, Equatable {
     public var workSeconds: Double { (mode == .interval ? workMinutes : focusMinutes) * 60 }
     public var basicRestSeconds: Double { (mode == .interval ? restMinutes : shortRestMinutes) * 60 }
     public func changesCurrentCycle(from old: Settings) -> Bool {
-        mode != old.mode || workSeconds != old.workSeconds || basicRestSeconds != old.basicRestSeconds ||
-        (mode == .pomodoro && (longRestMinutes != old.longRestMinutes || longRestEvery != old.longRestEvery))
+        switch mode {
+        case .interval:
+            return workMinutes != old.workMinutes || restMinutes != old.restMinutes
+        case .pomodoro:
+            return focusMinutes != old.focusMinutes || shortRestMinutes != old.shortRestMinutes ||
+                longRestMinutes != old.longRestMinutes || longRestEvery != old.longRestEvery
+        }
     }
 }
 
@@ -96,6 +103,15 @@ private struct Credit: Codable {
     var cycle: Int
 }
 
+// Only the foreground mode earns time. The other one holds its place, even across launches.
+private struct SuspendedCycle: Codable {
+    var elapsed: Double
+    var paused: Bool
+    var warned: Bool
+    var graceRemaining: Double
+    var idleDeferral: Bool?
+}
+
 /// A deterministic clock. No UI, permissions, keyboard contents or network access.
 public struct TimerEngine: Codable {
     public private(set) var settings: Settings
@@ -114,6 +130,7 @@ public struct TimerEngine: Codable {
     private var cycle = 0
     private var credits: [Credit] = []
     private var idleDeferral: Bool?
+    private var suspended: SuspendedCycle?
     public static let idleThreshold: Double = 120
 
     public init(settings: Settings = Settings()) {
@@ -127,6 +144,7 @@ public struct TimerEngine: Codable {
         return String(format: "%04d-%02d-%02d", c.year!, c.month!, c.day!)
     }
     public var workRemaining: Double { max(graceRemaining, max(0, settings.workSeconds - workElapsed)) }
+    public var preparingFocus: Bool { settings.mode == .pomodoro && paused && workElapsed == 0 }
     public func remaining(at date: Date) -> Double {
         rest.map { max(0, $0.endsAt.timeIntervalSince(date)) } ?? workRemaining
     }
@@ -140,11 +158,25 @@ public struct TimerEngine: Codable {
         guard rest == nil else { return false }
         var valid = new
         valid.validate()
+        if valid.mode != settings.mode {
+            let previous = suspended
+            suspended = SuspendedCycle(elapsed: workElapsed, paused: paused, warned: warned,
+                                       graceRemaining: graceRemaining, idleDeferral: idleDeferral)
+            cycle += 1
+            workElapsed = previous?.elapsed ?? 0
+            paused = valid.mode == .pomodoro || previous?.paused == true
+            warned = previous?.warned ?? false
+            graceRemaining = previous?.graceRemaining ?? 0
+            idleDeferral = previous?.idleDeferral
+            // An idle sample from the new mode must never retract the previous mode's time.
+            credits.removeAll()
+            awaySince = nil; isAway = false; awaySatisfied = false
+            if let now { lastSample = now }
+        }
         if valid.changesCurrentCycle(from: settings) {
             resetCycle()
             if let now { lastSample = now }
         }
-        if valid.mode != settings.mode { completedFocusCount = 0 }
         if valid.tracking != settings.tracking { awaySince = nil; isAway = false; awaySatisfied = false }
         settings = valid
         return true
@@ -179,7 +211,7 @@ public struct TimerEngine: Codable {
         settings.validate()
         credits = []
         awaySince = nil; isAway = false; awaySatisfied = false
-        if let previous = lastSample, now.timeIntervalSince(previous) >= currentRestSeconds, rest == nil {
+        if let previous = lastSample, now.timeIntervalSince(previous) >= currentRestSeconds, rest == nil, !paused {
             resetCycle()
         }
         lastSample = now

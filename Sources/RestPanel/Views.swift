@@ -3,38 +3,28 @@ import AppKit
 import Charts
 import RestCore
 
+// Use the property wrapper directly. Some standalone SDKs expose @State without its macro plug-in.
+typealias ViewState<Value> = SwiftUI.State<Value>
 
 struct RootView: View {
     @ObservedObject var model: AppModel
-    @FocusState private var focusedSidebarPage: String?
+    @FocusState private var focusedPage: String?
+    @Namespace private var navigation
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     private var theme: AppTheme { model.settings.theme }
     private var accent: Color { theme.accent }
     private var surface: Color { theme.surface }
     var body: some View {
         VStack(spacing: 0) {
-            if theme == .dopamine {
-                HStack(spacing: 16) {
-                    brand
-                    Spacer()
-                    pages
-                    Spacer()
-                    themeMenu
-                    quit
-                }.padding(.horizontal, 32).padding(.top, 31).padding(.bottom, 14)
-                content
-            } else {
-                HStack(spacing: 0) {
-                    VStack(alignment: .leading, spacing: 28) {
-                        brand.padding(.leading, 10).padding(.top, 46)
-                        VStack(spacing: theme == .midnight ? 14 : 4) { pages }
-                        Spacer()
-                        themeMenu.padding(.leading, 8)
-                        quit.padding(.leading, 10).padding(.bottom, 26)
-                    }.padding(.horizontal, 12).frame(width: 188).background(theme.sidebar)
-                    Rectangle().fill(theme.line).frame(width: 1)
-                    content
-                }
-            }
+            HStack(spacing: 16) {
+                brand
+                Spacer()
+                pages
+                Spacer()
+                themeMenu
+                quit
+            }.padding(.horizontal, 32).padding(.top, 31).padding(.bottom, 14)
+            content
         }.background(theme.base).ignoresSafeArea(.container, edges: .top)
         .font(.system(size: 14)).foregroundStyle(theme.ink).tint(accent).preferredColorScheme(theme.scheme).environment(\.appTheme, theme).environment(\.locale, L10n.locale)
         .frame(minWidth: 860, minHeight: 640)
@@ -45,7 +35,7 @@ struct RootView: View {
         .onChange(of: model.selectedPage) { page in
             // Native keyboard focus must not stay on Overview after navigation.
             // Keep keyboard navigation available, but move its ring to the current item.
-            if focusedSidebarPage != nil { focusedSidebarPage = page }
+            if focusedPage != nil { focusedPage = page }
         }
         .alert(L("到点"), isPresented: Binding(get: { model.errorMessage != nil }, set: { if !$0 { model.errorMessage = nil } })) {
             Button(L("知道了"), role: .cancel) { model.errorMessage = nil }
@@ -59,7 +49,7 @@ struct RootView: View {
                     Text(message).frame(maxWidth: .infinity, alignment: .leading).fixedSize(horizontal: false, vertical: true)
                     Button { model.banner = nil } label: { Image(systemName: "xmark") }.buttonStyle(.plain).help(L("关闭提示"))
                 }.padding(14).background(surface, in: RoundedRectangle(cornerRadius: 14))
-                    .padding(.horizontal, 32).padding(.top, theme == .dopamine ? 0 : 30)
+                    .padding(.horizontal, 32)
             }
             if model.selectedPage == "概览" {
                 DashboardView(model: model)
@@ -74,7 +64,7 @@ struct RootView: View {
                         case "使用统计": StatsView(model: model)
                         default: AboutView(model: model)
                         }
-                    }.frame(maxWidth: 760, alignment: .leading).padding(.horizontal, 36).padding(.vertical, theme == .dopamine ? 20 : 44)
+                    }.frame(maxWidth: 760, alignment: .leading).padding(.horizontal, 36).padding(.vertical, 20)
                         .frame(maxWidth: .infinity)
                 }.id(model.selectedPage)
             }
@@ -90,9 +80,6 @@ struct RootView: View {
                             .overlay(Circle().fill(.white).frame(width: 6, height: 6).offset(x: 2, y: -4))
                     }
                 }.rotationEffect(.degrees(8))
-            } else if theme == .midnight {
-                ClosedEyesMark().fill(rgb(0x5585FF)).frame(width: 35, height: 15)
-                    .shadow(color: .blue, radius: 9)
             } else {
                 ClosedEyesMark().fill(.white).frame(width: 23, height: 12)
                     .frame(width: 36, height: 36).background(theme.ink, in: RoundedRectangle(cornerRadius: 10))
@@ -122,61 +109,74 @@ struct RootView: View {
     private var quit: some View {
         Button { NSApp.terminate(nil) } label: {
             HStack(spacing: 10) {
-                Image(systemName: "power").frame(width: theme == .dopamine ? 36 : 22, height: 36)
-                if theme != .dopamine { Text(L("退出应用")) }
+                Image(systemName: "power").frame(width: 36, height: 36)
             }.contentShape(Rectangle())
-        }.buttonStyle(.plain).foregroundStyle(theme == .dopamine ? theme.base : theme.muted)
-            .background(theme == .dopamine ? theme.ink : .clear, in: Circle())
+        }.buttonStyle(.plain).foregroundStyle(theme.base)
+            .background(theme.ink, in: Circle())
             .accessibilityLabel(L("退出应用")).disabled(model.strict)
             .help(model.strict ? L("强制休息期间，请长按 %@ 5 秒紧急退出休息", model.settings.emergencyShortcut.display) : L("退出到点并停止监测（⌘Q）"))
     }
 
     @ViewBuilder private var pages: some View {
-        nav("概览", icon: "house")
-        nav("使用统计", icon: "chart.bar")
-        nav("偏好设置", icon: "gearshape")
-        nav("关于", icon: "info.circle")
+        nav("概览")
+        nav("使用统计")
+        nav("偏好设置")
+        nav("关于")
     }
 
-    private func nav(_ label: String, icon: String) -> some View {
+    private func nav(_ label: String) -> some View {
         let selected = model.selectedPage == label
         return Button { model.selectedPage = label } label: {
-            HStack(spacing: 12) {
-                if theme == .midnight {
-                    Image(systemName: icon).font(.system(size: 16, weight: .medium))
-                        .frame(width: 40, height: 40).background {
-                            if selected { BlueGlass() }
-                            else { Circle().fill(rgb(0x101529)) }
-                        }
-                } else if theme == .paper {
-                    Image(systemName: icon).frame(width: 18)
-                }
-                Text(L(label)).font(.system(size: 14, weight: theme == .dopamine ? .bold : selected ? .semibold : .regular))
-                if theme != .dopamine { Spacer(minLength: 0) }
-            }.padding(.horizontal, theme == .midnight ? 6 : 13)
-                .frame(height: theme == .midnight ? 44 : 36).contentShape(Rectangle())
-        }.buttonStyle(SidebarNavigationStyle(selected: selected, theme: theme))
-            .focused($focusedSidebarPage, equals: label)
+            Text(L(label)).font(.system(size: 14, weight: .bold)).lineLimit(1)
+                .padding(.horizontal, 13).frame(height: 36).contentShape(Capsule())
+        }.buttonStyle(PageButtonStyle(selected: selected, theme: theme, navigation: navigation))
+            .focused($focusedPage, equals: label)
+            .modifier(NavigationFocus(theme: theme, focused: focusedPage == label && !selected))
+            .animation(reduceMotion ? nil : .easeInOut(duration: 0.21), value: model.selectedPage)
             .accessibilityAddTraits(selected ? .isSelected : [])
     }
 }
 
-private struct SidebarNavigationStyle: ButtonStyle {
+private struct NavigationFocus: ViewModifier {
+    let theme: AppTheme
+    let focused: Bool
+    @ViewBuilder func body(content: Content) -> some View {
+        let shape = Capsule()
+        if #available(macOS 14, *) {
+            content.focusEffectDisabled()
+                .overlay {
+                    if focused {
+                        shape.strokeBorder(theme.ink.opacity(0.52), lineWidth: 1.5)
+                            .allowsHitTesting(false)
+                    }
+                }
+        } else {
+            content.contentShape(.focusEffect, shape)
+        }
+    }
+}
+
+private struct PageButtonStyle: ButtonStyle {
     let selected: Bool
     let theme: AppTheme
-    @State private var hovered = false
+    let navigation: Namespace.ID
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @ViewState private var hovered = false
     func makeBody(configuration: Configuration) -> some View {
-        let shape = RoundedRectangle(cornerRadius: theme == .paper ? 9 : 22, style: .continuous)
+        let shape = Capsule()
         configuration.label
             .background {
-                if selected && theme == .dopamine { Capsule().fill(butter) }
-                else if selected && theme == .paper {
-                    shape.fill(.white).overlay(shape.strokeBorder(theme.line)).shadow(color: .black.opacity(0.04), radius: 2, y: 1)
-                } else { shape.fill(theme.ink.opacity(hovered ? 0.055 : 0)) }
+                if selected {
+                    shape.fill(theme == .dopamine ? butter : theme.ink)
+                        .matchedGeometryEffect(id: "page", in: navigation)
+                } else { shape.fill(theme.ink.opacity(hovered ? 0.07 : 0)) }
             }
-            .opacity(configuration.isPressed ? 0.68 : 1)
+            .foregroundStyle(selected && theme == .twinDial ? Color.white : theme.ink)
+            .opacity(configuration.isPressed ? 0.75 : 1)
+            .scaleEffect(!reduceMotion && configuration.isPressed ? 0.96 : 1)
             .onHover { hovered = $0 }
-            .animation(.easeOut(duration: 0.10), value: hovered)
+            .animation(reduceMotion ? nil : .easeOut(duration: 0.14), value: hovered)
+            .animation(reduceMotion ? nil : .easeOut(duration: 0.10), value: configuration.isPressed)
     }
 }
 
@@ -190,11 +190,11 @@ private struct FieldBackground: ViewModifier {
     var focused = false
     var invalid = false
     func body(content: Content) -> some View {
-        let shape = RoundedRectangle(cornerRadius: theme == .paper ? 9 : 12, style: .continuous)
+        let shape = RoundedRectangle(cornerRadius: 12, style: .continuous)
         content
             .font(.system(size: 15, weight: .medium))
             .frame(height: FieldSize.height)
-            .background(theme.ink.opacity(theme == .midnight ? 0.065 : 0.032), in: shape)
+            .background(theme.ink.opacity(0.032), in: shape)
             .overlay(shape.strokeBorder(invalid ? .orange : focused ? theme.accent : theme.ink.opacity(0.14),
                                         lineWidth: focused || invalid ? 1.6 : 1).allowsHitTesting(false))
             .contentShape(shape)
@@ -233,12 +233,23 @@ private struct SettingsChoice<Value: Hashable>: View {
 
 struct TimingPopover: View {
     @ObservedObject var model: AppModel
+    @Environment(\.dismiss) private var dismiss
+    private typealias DurationKey = WritableKeyPath<RestCore.Settings, Double>
+    @ViewState private var invalidFields = Set<DurationKey>()
+    @ViewState private var drafts: [DurationKey: Double] = [:]
+    private func focusField(_ title: String, _ key: DurationKey, _ range: ClosedRange<Double>) -> some View {
+        TimeInput(title: title, value: model.binding(key), range: range) { minutes in
+            drafts[key] = minutes
+            if minutes == nil { invalidFields.insert(key) } else { invalidFields.remove(key) }
+        }
+    }
+    private var configuring: Bool { model.settings.mode == .pomodoro && model.engine.paused }
     private var theme: AppTheme { model.settings.theme }
     private var accent: Color { theme.accent }
     private var surface: Color { theme.surface }
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Text(L("调整时长")).font(.system(size: 18, weight: .semibold))
+            Text(configuring ? L("番茄专注") : L("调整时长")).font(.system(size: 18, weight: .semibold))
             HStack {
                 ForEach(model.settings.mode == .interval ? [30, 60] : [25, 50], id: \.self) { minutes in
                     Button(L("%@ 分钟", minutes)) {
@@ -250,14 +261,28 @@ struct TimingPopover: View {
                 TimeInput(title: L("工作"), value: model.binding(\.workMinutes), range: 1...240)
                 TimeInput(title: L("休息"), value: model.binding(\.restMinutes), range: 1...60)
             } else {
-                TimeInput(title: L("专注"), value: model.binding(\.focusMinutes), range: 1...240)
-                TimeInput(title: L("短休息"), value: model.binding(\.shortRestMinutes), range: 1...60)
-                TimeInput(title: L("长休息"), value: model.binding(\.longRestMinutes), range: 1...120)
+                focusField(L("专注"), \.focusMinutes, 1...240)
+                focusField(L("短休息"), \.shortRestMinutes, 1...60)
+                focusField(L("长休息"), \.longRestMinutes, 1...120)
                 Stepper(L("每 %@ 个番茄长休息", model.settings.longRestEvery), value: model.binding(\.longRestEvery), in: 2...12).frame(minHeight: FieldSize.height)
             }
             Divider()
-            Text(model.settingsFeedback ?? L("修改时长会重新开始本轮计时。"))
-                .font(.caption).foregroundStyle(theme.muted).fixedSize(horizontal: false, vertical: true)
+            if configuring {
+                HStack {
+                    Text(model.engine.preparingFocus ? L("设好时长后再开始。") : L("修改时长会重新开始本轮计时。"))
+                        .font(.callout).foregroundStyle(theme.muted).fixedSize(horizontal: false, vertical: true)
+                    Spacer()
+                    Button(model.engine.preparingFocus ? L("开始专注") : L("继续专注")) {
+                        // A popover can close before the last text field loses focus.
+                        for (key, minutes) in drafts { model.change(key, to: minutes) }
+                        dismiss()
+                        model.startFocus()
+                    }.buttonStyle(.borderedProminent).disabled(!invalidFields.isEmpty)
+                }
+            } else {
+                Text(model.settingsFeedback ?? L("修改时长会重新开始本轮计时。"))
+                    .font(.caption).foregroundStyle(theme.muted).fixedSize(horizontal: false, vertical: true)
+            }
         }.font(.system(size: 15)).controlSize(.large).padding(22).background(surface).frame(width: 352).disabled(model.resting).preferredColorScheme(theme.scheme).foregroundStyle(theme.ink).tint(accent).environment(\.appTheme, theme)
     }
 }
@@ -267,7 +292,7 @@ struct DNDPopover: View {
     private var theme: AppTheme { model.settings.theme }
     private var accent: Color { theme.accent }
     private var surface: Color { theme.surface }
-    @State private var draft = "30"
+    @ViewState private var draft = "30"
     @FocusState private var focused: Bool
     private var minutes: Double? {
         guard let value = Int(draft.trimmingCharacters(in: .whitespaces)), (1...480).contains(value) else { return nil }
@@ -317,8 +342,9 @@ struct TimeInput: View {
     var unit = L("分钟")
     var step = 1.0
     var fieldWidth: CGFloat = 148
-    @State private var draft = ""
-    @State private var invalid = false
+    var onEdit: ((Double?) -> Void)? = nil
+    @ViewState private var draft = ""
+    @ViewState private var invalid = false
     @FocusState private var focused: Bool
     var body: some View {
         VStack(alignment: .trailing, spacing: 3) {
@@ -346,6 +372,12 @@ struct TimeInput: View {
             }
         }
         .onAppear { draft = String(Int(value)) }
+        .onChange(of: draft) { text in
+            guard let onEdit else { return }
+            let number = Int(text.trimmingCharacters(in: .whitespaces)).map { Double($0) }
+            invalid = !(number.map(range.contains) ?? false)
+            onEdit(invalid ? nil : number)
+        }
         .onChange(of: value) { updated in draft = String(Int(updated)); invalid = false }
         .onChange(of: focused) { active in if !active { commit() } }
     }
@@ -552,7 +584,7 @@ struct Metric: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack(spacing: 8) {
-                Image(systemName: icon).foregroundStyle(icon == "timer" ? theme == .midnight ? rgb(0xA09AFF) : rgb(0xD44762) : icon == "leaf.fill" ? theme.secondaryAccent : theme.accent)
+                Image(systemName: icon).foregroundStyle(icon == "timer" ? theme == .twinDial ? theme.accent : rgb(0xD44762) : icon == "leaf.fill" ? theme.secondaryAccent : theme.accent)
                 Text(title).foregroundStyle(theme.muted)
             }.font(.system(size: 14, weight: .medium))
             Text(value).font(.system(size: 27, weight: .semibold, design: .rounded)).lineLimit(1).minimumScaleFactor(0.63)
@@ -619,18 +651,21 @@ struct BreakView: View {
                         }
                     }.frame(height: 40)
                     Spacer()
-                    if model.settings.background == .theme && theme == .paper {
-                        DeskFolder(index: 1).frame(width: 112 * scale, height: 89 * scale).padding(.bottom, 18 * scale)
-                    } else {
-                        ClosedEyesMark().fill(restInk).frame(width: 62 * scale, height: 20 * scale)
-                            .padding(.bottom, 24 * scale).accessibilityHidden(true)
-                    }
+                    ClosedEyesMark().fill(restInk).frame(width: 62 * scale, height: 20 * scale)
+                        .padding(.bottom, 24 * scale).accessibilityHidden(true)
                     Text(L("让眼睛歇一会儿")).font(.system(size: 33 * scale, weight: .semibold))
                     Text(L("看看远处，放松肩膀，喝一口水。")).font(.system(size: max(15, 17 * scale)))
                         .foregroundStyle(restInk.opacity(0.76)).padding(.top, 12 * scale)
-                    Text(preview ? AppModel.time(model.engine.currentRestSeconds) : model.remainingText)
-                        .font(.system(size: 105 * scale, weight: .regular, design: theme.clockDesign))
-                        .monospacedDigit().padding(.vertical, 22 * scale)
+                    if model.settings.background == .theme && theme == .twinDial {
+                        TwinDial(seconds: preview ? model.engine.currentRestSeconds : model.engine.remaining(at: model.now),
+                                 total: model.engine.rest?.duration ?? model.engine.currentRestSeconds)
+                            .frame(height: min(proxy.size.height * 0.45, scale * 292))
+                            .padding(.vertical, 16 * scale).padding(.horizontal, -28)
+                    } else {
+                        Text(preview ? AppModel.time(model.engine.currentRestSeconds) : model.remainingText)
+                            .font(.system(size: 105 * scale, weight: .regular, design: theme.clockDesign))
+                            .monospacedDigit().padding(.vertical, 22 * scale)
+                    }
                     if let banner = model.banner, model.resting { Text(banner).font(.callout) }
                     if !preview && !model.strict {
                         Button(L("跳过本次休息")) { model.skip() }.buttonStyle(.bordered).controlSize(.large)

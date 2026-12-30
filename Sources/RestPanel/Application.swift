@@ -216,9 +216,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
             return
         }
         if ProcessInfo.processInfo.environment["RESTPANEL_SMOKE_FOCUS"] == "themes" {
-            // Exercise live transitions, including switching between top and side navigation.
+            // Exercise live transitions, preserving the timer in both visual styles.
             let start = model.engine.workRemaining
-            let sequence: [(AppTheme, String)] = [(.midnight, "midnight"), (.paper, "paper"), (.dopamine, "dopamine")]
+            let sequence: [(AppTheme, String)] = [(.twinDial, "twinDial"), (.dopamine, "dopamine")]
             for (index, item) in sequence.enumerated() {
                 DispatchQueue.main.asyncAfter(deadline: .now() + Double(index)) { [weak self] in
                     self?.model.change(\.theme, to: item.0)

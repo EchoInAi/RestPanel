@@ -235,15 +235,19 @@ final class TimerEngineTests: XCTestCase {
     func testDefaultThemeIsDopamineAndSavedChoiceWins() throws {
         XCTAssertEqual(Settings().theme, .dopamine)
         XCTAssertEqual(TimerEngine().settings.theme, .dopamine)
+        XCTAssertEqual(AppTheme.allCases, [.dopamine, .twinDial])
         var existing = Settings()
+        existing.background = .custom
         existing.themeChoice = "blackTech"
-        XCTAssertEqual(existing.theme, .paper)
+        XCTAssertEqual(existing.theme, .twinDial)
         existing.themeChoice = "surreal"
-        XCTAssertEqual(existing.theme, .midnight)
+        XCTAssertEqual(existing.theme, .twinDial)
         let snapshot = try JSONEncoder().encode(TimerEngine(settings: existing))
         var restored = try JSONDecoder().decode(TimerEngine.self, from: snapshot)
         _ = restored.resume(at: base)
-        XCTAssertEqual(restored.settings.theme, .midnight)
+        XCTAssertEqual(restored.settings.theme, .twinDial)
+        XCTAssertEqual(restored.settings.themeChoice, "twinDial")
+        XCTAssertEqual(restored.settings.background, .custom)
     }
     func testThemeSwitchPreservesClockAndRoundTrips() throws {
         var e = make()
@@ -289,7 +293,7 @@ final class TimerEngineTests: XCTestCase {
         var e = make { $0.workMinutes = 1 }
         advance(&e, from: 0, seconds: 60)
         settings = e.settings
-        settings.theme = .paper
+        settings.theme = .twinDial
         XCTAssertFalse(e.updateSettings(settings))
         XCTAssertEqual(e.settings.theme, .dopamine)
         XCTAssertNotNil(e.rest)
@@ -359,13 +363,88 @@ final class TimerEngineTests: XCTestCase {
         XCTAssertEqual(restored.remaining(at: base.addingTimeInterval(100)), 140)
         XCTAssertEqual(restored.resume(at: base.addingTimeInterval(250)), [.breakFinished])
     }
-    func testChangingModePreservesUsageButResetsCycle() {
+    func testFocusWaitsForStartAndRestoresInterval() {
         var e = make()
         advance(&e, from: 0, seconds: 30)
         var s = e.settings; s.mode = .pomodoro
-        XCTAssertTrue(e.updateSettings(s))
+        XCTAssertTrue(e.updateSettings(s, at: base.addingTimeInterval(30)))
+        XCTAssertTrue(e.preparingFocus)
+        s.focusMinutes = 50; s.shortRestMinutes = 8
+        XCTAssertTrue(e.updateSettings(s, at: base.addingTimeInterval(35)))
+        XCTAssertTrue(advance(&e, from: 35, seconds: 400).isEmpty)
         XCTAssertEqual(e.workElapsed, 0)
+        XCTAssertEqual(e.workRemaining, 3000)
         XCTAssertEqual(e.statistics.values.reduce(0) { $0 + $1.usageSeconds }, 30)
+        XCTAssertTrue(e.setPaused(false, at: base.addingTimeInterval(435)))
+        advance(&e, from: 435, seconds: 75)
+        s.mode = .interval
+        XCTAssertTrue(e.updateSettings(s, at: base.addingTimeInterval(510)))
+        XCTAssertFalse(e.paused)
+        XCTAssertEqual(e.workRemaining, 1770)
+        advance(&e, from: 510, seconds: 10)
+        XCTAssertEqual(e.workElapsed, 40)
+        s.mode = .pomodoro
+        XCTAssertTrue(e.updateSettings(s, at: base.addingTimeInterval(520)))
+        XCTAssertTrue(e.paused)
+        XCTAssertFalse(e.preparingFocus)
+        advance(&e, from: 520, seconds: 60)
+        XCTAssertEqual(e.workRemaining, 2925)
+        XCTAssertEqual(e.statistics.values.reduce(0) { $0 + $1.usageSeconds }, 115)
+    }
+    func testPausedModesAndWarningSurviveRelaunch() throws {
+        var e = make { $0.workMinutes = 2 }
+        XCTAssertEqual(advance(&e, from: 0, seconds: 75), [.warning])
+        _ = e.setPaused(true, at: base.addingTimeInterval(75))
+        var s = e.settings; s.mode = .pomodoro
+        _ = e.updateSettings(s, at: base.addingTimeInterval(75))
+        _ = e.setPaused(false, at: base.addingTimeInterval(75))
+        advance(&e, from: 75, seconds: 25)
+        _ = e.setPaused(true, at: base.addingTimeInterval(100))
+        let data = try JSONEncoder().encode(e)
+        var restored = try JSONDecoder().decode(TimerEngine.self, from: data)
+        _ = restored.resume(at: base.addingTimeInterval(3600))
+        XCTAssertEqual(restored.workElapsed, 25)
+        s.mode = .interval
+        _ = restored.updateSettings(s, at: base.addingTimeInterval(3600))
+        XCTAssertTrue(restored.paused)
+        advance(&restored, from: 3600, seconds: 10)
+        XCTAssertEqual(restored.workRemaining, 45)
+        _ = restored.setPaused(false, at: base.addingTimeInterval(3610))
+        XCTAssertEqual(advance(&restored, from: 3610, seconds: 45), [.breakStarted])
+        s.mode = .pomodoro
+        XCTAssertFalse(restored.updateSettings(s))
+        XCTAssertEqual(restored.settings.mode, .interval)
+    }
+    func testPomodoroRoundSurvivesModeChange() {
+        var e = make { $0.mode = .pomodoro; $0.focusMinutes = 1; $0.shortRestMinutes = 1; $0.longRestEvery = 2 }
+        advance(&e, from: 0, seconds: 120)
+        XCTAssertEqual(e.completedFocusCount, 1)
+        var s = e.settings; s.mode = .interval
+        _ = e.updateSettings(s, at: base.addingTimeInterval(120))
+        advance(&e, from: 120, seconds: 30)
+        s.mode = .pomodoro
+        _ = e.updateSettings(s, at: base.addingTimeInterval(150))
+        XCTAssertTrue(e.preparingFocus)
+        XCTAssertEqual(e.currentRestSeconds, 900)
+        _ = e.setPaused(false, at: base.addingTimeInterval(150))
+        advance(&e, from: 150, seconds: 60)
+        XCTAssertEqual(e.rest?.longRest, true)
+    }
+    func testOldSnapshotAndIdleIsolation() throws {
+        var e = make()
+        advance(&e, from: 0, seconds: 20)
+        var json = try JSONSerialization.jsonObject(with: JSONEncoder().encode(e)) as! [String: Any]
+        json.removeValue(forKey: "suspended")
+        var restored = try JSONDecoder().decode(TimerEngine.self, from: JSONSerialization.data(withJSONObject: json))
+        var s = restored.settings; s.mode = .pomodoro
+        _ = restored.updateSettings(s, at: base.addingTimeInterval(20))
+        _ = restored.setPaused(false, at: base.addingTimeInterval(20))
+        _ = restored.tick(at: base.addingTimeInterval(21), idleSeconds: 121)
+        s.mode = .interval
+        _ = restored.updateSettings(s, at: base.addingTimeInterval(21))
+        XCTAssertFalse(restored.isAway)
+        XCTAssertEqual(restored.workElapsed, 20)
+        XCTAssertEqual(restored.statistics.values.reduce(0) { $0 + $1.usageSeconds }, 20)
     }
     func testWorkDurationChangeRestartsFullCycleAndKeepsStats() {
         var e = make()
@@ -481,7 +560,10 @@ final class TimerEngineTests: XCTestCase {
             ("reserved shortcuts and strict protection", suite.testReservedEmergencyShortcutsAreRejected),
             ("pause", suite.testPauseDoesNotAccumulateUsage),
             ("persistence", suite.testPersistencePreservesActiveStrictBreak),
-            ("mode changes", suite.testChangingModePreservesUsageButResetsCycle),
+            ("focus waits for start and restores interval", suite.testFocusWaitsForStartAndRestoresInterval),
+            ("paused modes and warning across relaunch", suite.testPausedModesAndWarningSurviveRelaunch),
+            ("preserve pomodoro rounds", suite.testPomodoroRoundSurvivesModeChange),
+            ("legacy snapshots and idle isolation", suite.testOldSnapshotAndIdleIsolation),
             ("work duration restart", suite.testWorkDurationChangeRestartsFullCycleAndKeepsStats),
             ("rest duration restart", suite.testRestDurationChangeRestartsCycle),
             ("paused edit", suite.testPausedEditStaysPaused),

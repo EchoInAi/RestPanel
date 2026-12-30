@@ -74,113 +74,82 @@ struct PebbleFriends: View {
     }
 }
 
-struct StarField: View {
-    var body: some View {
-        Canvas { ctx, size in
-            for i in 1...64 {
-                let x = CGFloat((i * 97 + i * i * 3) % 211) / 211 * size.width
-                let y = CGFloat((i * 137 + i * i) % 223) / 223 * size.height
-                let d: CGFloat = i.isMultiple(of: 5) ? 2.4 : 1.2
-                ctx.fill(Path(ellipseIn: CGRect(x: x, y: y, width: d, height: d)), with: .color(.white.opacity(0.32)))
-            }
-        }.accessibilityHidden(true)
-    }
-}
+/// A pair of round instruments. Minutes track the whole session, seconds make one turn per minute.
+struct TwinDial: View {
+    let seconds: Double
+    var total: Double = 1800
 
-struct Orbit: View {
-    let fraction: Double
     var body: some View {
         GeometryReader { geo in
-            let d = min(geo.size.width, geo.size.height)
-            let glow = AngularGradient(colors: [rgb(0xEEFAFF), rgb(0x71BBFF), rgb(0x285AFF), rgb(0x3941FC), rgb(0x8AB8FF), .white], center: .center)
-            ZStack {
-                Circle().fill(RadialGradient(colors: [rgb(0x0E142B), rgb(0x192B60), rgb(0x2F52AB)],
-                                              center: .center, startRadius: d * 0.22, endRadius: d * 0.53))
-                Circle().stroke(.white.opacity(0.16), lineWidth: d * 0.024)
-                Circle().trim(from: 0, to: fraction).stroke(glow, style: StrokeStyle(lineWidth: d * 0.024, lineCap: .round))
-                    .rotationEffect(.degrees(-90)).shadow(color: rgb(0x3976FF), radius: d * 0.035)
-                Circle().stroke(.white.opacity(0.27), lineWidth: 0.8).padding(d * 0.045)
-                Circle().fill(.white).frame(width: d * 0.041, height: d * 0.041)
-                    .shadow(color: .white, radius: 5).offset(y: -d * 0.475).rotationEffect(.degrees(360 * fraction))
-            }.frame(width: d * 0.95, height: d * 0.95).frame(width: geo.size.width, height: geo.size.height)
-        }.accessibilityHidden(true)
-    }
-}
-
-private struct FolderFront: Shape {
-    func path(in rect: CGRect) -> Path {
-        let w = rect.width, h = rect.height, r = w * 0.075
-        var path = Path()
-        path.move(to: CGPoint(x: r, y: 0))
-        path.addLine(to: CGPoint(x: w - r, y: 0))
-        path.addQuadCurve(to: CGPoint(x: w, y: r), control: CGPoint(x: w, y: 0))
-        path.addLine(to: CGPoint(x: w * 0.97, y: h - r))
-        path.addQuadCurve(to: CGPoint(x: w * 0.97 - r, y: h), control: CGPoint(x: w * 0.97, y: h))
-        path.addLine(to: CGPoint(x: w * 0.03 + r, y: h))
-        path.addQuadCurve(to: CGPoint(x: w * 0.03, y: h - r), control: CGPoint(x: w * 0.03, y: h))
-        path.addLine(to: CGPoint(x: 0, y: r))
-        path.addQuadCurve(to: CGPoint(x: r, y: 0), control: .zero)
-        path.closeSubpath()
-        return path
-    }
-}
-
-/// Artwork is drawn at a fixed aspect ratio, including when used as a theme swatch.
-struct DeskFolder: View {
-    let index: Int
-    private var colors: [Color] {
-        switch index {
-        case 0: return [rgb(0xDAD6F3), rgb(0x978FBE), rgb(0x51496F)]
-        case 1: return [rgb(0xB6DCFF), rgb(0x7AB0FF), rgb(0x3373EF)]
-        default: return [rgb(0xFFEB99), rgb(0xFFCF4E), rgb(0xEDAA17)]
-        }
-    }
-    var body: some View {
-        GeometryReader { geo in
-            let d = min(geo.size.width, geo.size.height * 1.28)
-            let shape = RoundedRectangle(cornerRadius: d * 0.08, style: .continuous)
-            ZStack {
-                ZStack(alignment: .topLeading) {
-                    shape.fill(colors[2]).frame(width: d * 0.92, height: d * 0.54).offset(y: d * 0.072)
-                    shape.fill(colors[2]).frame(width: d * 0.48, height: d * 0.3)
-                }.offset(y: d * 0.025)
-                ForEach(0..<2, id: \.self) { n in
-                    RoundedRectangle(cornerRadius: d * 0.04).fill(LinearGradient(colors: [.white, rgb(0xE6EBF6)], startPoint: .top, endPoint: .bottom))
-                        .frame(width: d * 0.45, height: d * 0.51)
-                        .overlay(alignment: .topLeading) {
-                            VStack(alignment: .leading, spacing: d * 0.032) {
-                                if index == 0 || n == 1 {
-                                    ForEach(0..<3, id: \.self) { i in
-                                        Capsule().fill(colors[1].opacity(0.38)).frame(width: d * (i == 0 ? 0.17 : 0.31), height: d * 0.023)
-                                    }
-                                } else {
-                                    Image(systemName: index == 1 ? "leaf.fill" : "timer")
-                                        .font(.system(size: d * 0.16)).foregroundStyle(colors[2])
-                                }
-                            }.padding(d * 0.055)
-                        }.shadow(color: .black.opacity(0.14), radius: d * 0.025, y: d * 0.015)
-                        .rotationEffect(.degrees(n == 0 ? -13 : 11))
-                        .offset(x: d * (n == 0 ? -0.16 : 0.14), y: -d * (n == 0 ? 0.112 : 0.084))
-                }
-                FolderFront().fill(LinearGradient(colors: colors, startPoint: .top, endPoint: .bottom))
-                    .overlay(FolderFront().stroke(LinearGradient(colors: [.white.opacity(0.75), .clear, .black.opacity(0.06)], startPoint: .top, endPoint: .bottom), lineWidth: 1.4))
-                    .frame(width: d, height: d * 0.455)
-                    .overlay {
-                        Image(systemName: ["desktopcomputer", "leaf.fill", "timer"][index])
-                            .font(.system(size: d * 0.186, weight: .semibold)).foregroundStyle(.white.opacity(0.79))
-                            .shadow(color: colors[2].opacity(0.3), radius: 1, y: 1)
+            let d = min(geo.size.height, geo.size.width * 0.432)
+            let time = max(0, Int(ceil(seconds)))
+            let remaining = min(1, max(0, seconds / max(total, 1)))
+            HStack(spacing: 0) {
+                DialFace(number: time / 60, caption: L("分钟"), fraction: remaining, size: d)
+                VStack(spacing: d * 0.037) {
+                    ForEach(0..<2, id: \.self) { _ in
+                        Circle().fill(Color.black).frame(width: d * 0.036, height: d * 0.036)
                     }
-                    .offset(y: d * 0.153)
-                    .shadow(color: colors[2].opacity(0.32), radius: d * 0.063, y: d * 0.05)
-            }.frame(width: geo.size.width, height: geo.size.height)
-        }.accessibilityHidden(true)
+                }.frame(width: d * 0.19)
+                DialFace(number: time % 60, caption: L("秒"),
+                         fraction: Double(time % 60) / 60, size: d)
+            }.position(x: geo.size.width / 2, y: geo.size.height / 2)
+        }.accessibilityElement(children: .ignore).accessibilityLabel(AppModel.time(seconds))
     }
 }
 
-struct BlueGlass: View {
+private struct DialFace: View {
+    let number: Int
+    let caption: String
+    let fraction: Double
+    let size: CGFloat
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     var body: some View {
-        Circle().fill(LinearGradient(colors: [rgb(0xAECFFF), rgb(0x3034EA), rgb(0x5DB0FF)], startPoint: .topLeading, endPoint: .bottom))
-            .overlay(Circle().strokeBorder(.white.opacity(0.32)))
-            .shadow(color: rgb(0x3863FF).opacity(0.45), radius: 9, y: 3)
+        let d = size
+        ZStack {
+            Circle().fill(LinearGradient(colors: [rgb(0xFFFFFF), rgb(0xF8F8F6)],
+                                         startPoint: .topLeading, endPoint: .bottomTrailing))
+                .overlay(Circle().strokeBorder(.white, lineWidth: max(1, d * 0.005)))
+                .shadow(color: .black.opacity(0.095), radius: d * 0.036, x: d * 0.008, y: d * 0.026)
+                .shadow(color: .black.opacity(0.04), radius: d * 0.006, y: d * 0.006)
+            Canvas { ctx, size in
+                let radius = size.width / 2
+                ctx.translateBy(x: radius, y: radius)
+                for tick in 0..<60 {
+                    let major = tick.isMultiple(of: 5)
+                    var line = Path()
+                    line.move(to: CGPoint(x: 0, y: -radius * 0.906))
+                    line.addLine(to: CGPoint(x: 0, y: -radius * (major ? 0.81 : 0.86)))
+                    ctx.stroke(line, with: .color(.black.opacity(major ? 0.84 : 0.26)),
+                               style: StrokeStyle(lineWidth: d * (major ? 0.008 : 0.004), lineCap: .round))
+                    ctx.rotate(by: .degrees(6))
+                }
+            }
+            Circle().stroke(rgb(0xEDEDEB), lineWidth: d * 0.012)
+                .frame(width: d * 0.742, height: d * 0.742)
+            Circle().trim(from: 0, to: fraction)
+                .stroke(rgb(0xDA480D), style: StrokeStyle(lineWidth: d * 0.012, lineCap: .round))
+                .rotationEffect(.degrees(-90))
+                .frame(width: d * 0.742, height: d * 0.742)
+            RoundedRectangle(cornerRadius: d * 0.017, style: .continuous)
+                .fill(rgb(0xFFB600))
+                .overlay(RoundedRectangle(cornerRadius: d * 0.017).stroke(.white, lineWidth: d * 0.006))
+                .frame(width: d * 0.055, height: d * 0.055)
+                .rotationEffect(.degrees(45)).offset(y: -d * 0.371)
+                .rotationEffect(.degrees(360 * fraction))
+            VStack(spacing: d * 0.003) {
+                ZStack {
+                    Text(String(format: "%02d", number))
+                        .font(.system(size: number >= 100 ? d * 0.267 : d * 0.355, weight: .heavy, design: .rounded))
+                        .tracking(-d * 0.014).monospacedDigit().fixedSize()
+                        .foregroundStyle(.black).id(number)
+                        .transition(.asymmetric(insertion: .opacity.combined(with: .offset(y: -d * 0.038)),
+                                                removal: .opacity.combined(with: .offset(y: d * 0.038))))
+                }.animation(reduceMotion ? nil : .easeOut(duration: 0.16), value: number)
+                Text(caption).font(.system(size: d * 0.056, weight: .semibold, design: .rounded))
+                    .foregroundStyle(rgb(0x6A6A69))
+            }.offset(y: -d * 0.012)
+        }.frame(width: d, height: d)
     }
 }

@@ -43,6 +43,7 @@ final class AppModel: ObservableObject {
     var today: DayStats { engine.statistics[TimerEngine.dayKey(now)] ?? DayStats() }
     var remainingText: String { Self.time(engine.remaining(at: now)) }
     var statusText: String {
+        if engine.preparingFocus { return L("准备专注") }
         if !started { return L("准备开始") }
         if resting { return reminderRest ? L("休息计时中 · 仅提醒") : L("休息中") }
         if engine.paused { return L("计时已暂停") }
@@ -128,6 +129,7 @@ final class AppModel: ObservableObject {
         if started { showingWelcome = false; return }
         var s = settings; s.hasStarted = true
         _ = engine.updateSettings(s)
+        if s.mode == .pomodoro { _ = engine.setPaused(false, at: Date()) }
         _ = engine.resume(at: Date())
         showingWelcome = false
         requestNotifications()
@@ -137,10 +139,16 @@ final class AppModel: ObservableObject {
         var s = settings; s[keyPath: path] = value
         s.validate()
         guard s != settings else { return }
+        let modeChanged = s.mode != settings.mode
         let restart = s.changesCurrentCycle(from: settings)
         if engine.updateSettings(s, at: Date()) {
+            if modeChanged {
+                feedbackDismissal?.cancel()
+                settingsFeedback = nil
+                banner = nil
+            }
             persist(); onUpdate?()
-            if restart {
+            if restart && !engine.preparingFocus {
                 feedback(engine.paused ? L("已保存 · 新时长已就绪，仍保持暂停") : L("已保存 · 已按新时长重新计时"))
             }
         }
@@ -174,6 +182,12 @@ final class AppModel: ObservableObject {
     }
     func pause() {
         _ = engine.setPaused(!engine.paused, at: Date()); persist(); onUpdate?()
+    }
+    func startFocus() {
+        guard settings.mode == .pomodoro, !resting, engine.paused else { return }
+        guard started else { begin(); return }
+        _ = engine.setPaused(false, at: Date())
+        persist(); onUpdate?()
     }
     func dnd(_ minutes: Double?) {
         _ = engine.setDND(minutes: minutes, at: Date()); persist(); onUpdate?()
