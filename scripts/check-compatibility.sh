@@ -15,13 +15,15 @@ for language in en zh-Hans; do
   test -s "$APP/Contents/Resources/$language.lproj/Localizable.strings"
   plutil -lint "$APP/Contents/Resources/$language.lproj/Localizable.strings"
 done
+BINARY="$APP/Contents/MacOS/RestPanel"
 for architecture in arm64 x86_64; do
-  lipo -verify_arch "$architecture" "$APP/Contents/MacOS/RestPanel"
-  BUILD_INFO="$(xcrun vtool -arch "$architecture" -show-build "$APP/Contents/MacOS/RestPanel")"
+  # Xcode 16 expects the input first. Some newer tools accept one architecture per call.
+  lipo "$BINARY" -verify_arch "$architecture"
+  BUILD_INFO="$(xcrun vtool -arch "$architecture" -show-build "$BINARY")"
   printf '%s\n' "$BUILD_INFO"
   printf '%s\n' "$BUILD_INFO" | awk '/minos/ { found=1; if ($2 != "13.0") exit 1 } END { if (!found) exit 1 }'
 done
-if otool -L "$APP/Contents/MacOS/RestPanel" | grep -Eq '^[[:space:]]+/(Users/|opt/homebrew/|usr/local/)'; then
+if otool -L "$BINARY" | grep -Eq '^[[:space:]]+/(Users/|opt/homebrew/|usr/local/)'; then
   echo 'Unexpected dependency on a developer machine library' >&2; exit 1
 fi
 unzip -t "$ARCHIVE" >/dev/null

@@ -16,7 +16,7 @@ APP="$INSTALL_STAGING/到点.app"
 APP_ID="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP/Contents/Info.plist")"
 [ "$APP_ID" = "app.restpanel.desktop" ] || { echo "Bundle ID mismatch" >&2; exit 1; }
 codesign --verify --deep --strict "$APP"
-lipo -verify_arch "$(uname -m)" "$APP/Contents/MacOS/RestPanel"
+lipo "$APP/Contents/MacOS/RestPanel" -verify_arch "$(uname -m)"
 export CLANG_MODULE_CACHE_PATH="$PWD/.build/module-cache"
 swiftc scripts/replace-app.swift -o .build/replace-app
 if $CHECK_ONLY; then .build/replace-app --check "$APP"; exit; fi
