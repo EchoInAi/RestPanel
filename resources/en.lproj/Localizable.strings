@@ -2,7 +2,7 @@
 " · 点击打开，右键退出" = " · Click to open; right-click to quit";
 " · 立即保存，当前计时保持不变。" = " · Saved immediately; the timer keeps running.";
 "%@ %@ 分钟 · %@ %@ 分钟" = "%@ %@ min · %@ %@ min";
-"%@ · 本地预览版" = "%@ · Local preview";
+"v%@ · 预览版" = "v%@ · Preview";
 "%@ · 点击录入" = "%@ · Click to record";
 "%@ 个" = "%@";
 "%@ 分钟" = "%@ min";

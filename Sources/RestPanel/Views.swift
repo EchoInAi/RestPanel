@@ -658,7 +658,7 @@ struct AboutView: View {
             Image(nsImage: NSImage(named: NSImage.applicationIconName) ?? ClosedEyesGeometry.menuImage())
                 .resizable().frame(width: 108, height: 108).accessibilityLabel(L("到点 · 闭目图标"))
             Text(L("到点")).font(.system(size: 32, weight: .bold))
-            Text(L("%@ · 本地预览版", Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.18"))
+            Text(L("v%@ · 预览版", RestPanelMain.version))
                 .foregroundStyle(theme.muted)
             VStack(alignment: .leading, spacing: 18) {
                 Label(L("仅存本机 · 无需联网"), systemImage: "lock.shield")

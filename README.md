@@ -8,8 +8,8 @@
 </p>
 
 <p align="center">
-  <strong><a href="https://github.com/EchoInAi/RestPanel/releases/download/v1.18/RestPanel-v1.18-macOS-universal.zip">下载 v1.18 预览版 ↓</a></strong>
-  · <a href="https://github.com/EchoInAi/RestPanel/releases/tag/v1.18">发布说明与校验值</a>
+  <strong><a href="https://github.com/EchoInAi/RestPanel/releases/download/v1.19/RestPanel-v1.19-macOS-universal.zip">下载 v1.19 预览版 ↓</a></strong>
+  · <a href="https://github.com/EchoInAi/RestPanel/releases/tag/v1.19">发布说明与校验值</a>
   · <a href="docs/英文说明-codex-2026-10-21-v1.0.md">English</a>
 </p>
 
@@ -19,12 +19,14 @@
 
 ## 安装和第一次使用
 
-1. [下载通用安装包](https://github.com/EchoInAi/RestPanel/releases/download/v1.18/RestPanel-v1.18-macOS-universal.zip)，解压后把 `到点.app` 拖入「应用程序」。两个芯片平台用同一个 ZIP，无需安装 Xcode。
+1. [下载通用安装包](https://github.com/EchoInAi/RestPanel/releases/download/v1.19/RestPanel-v1.19-macOS-universal.zip)，解压后把 `到点.app` 拖入「应用程序」。两个芯片平台用同一个 ZIP，无需安装 Xcode。
 2. 打开「到点」，点 **开始自动监测**。第一次可以选「仅提醒」体验，休息时仍能操作电脑。
 3. 点 **按此方式开始**。关闭窗口后，菜单栏的闭眼图标旁会显示倒计时。单击回到主窗口，右键可以退出。
 
+**升级到 v1.19** 可以解决偏好设置里下拉菜单打不开的问题。请等当前休息结束，从菜单栏退出旧版，再替换「应用程序」里的「到点」。
+
 > [!IMPORTANT]
-> v1.18 预览版使用临时签名，未经 Apple 公证。若 macOS 提示无法验证开发者，请先核对下载来源和发布页的 SHA-256。确认信任后，可参考 [Apple 的说明](https://support.apple.com/zh-cn/guide/mac-help/mh40616/mac)，在「系统设置 → 隐私与安全性」中查看「仍要打开」选项。若校验不符或系统提示恶意软件，请停止安装。
+> v1.19 预览版使用临时签名，未经 Apple 公证。若 macOS 提示无法验证开发者，请先核对下载来源和发布页的 SHA-256。确认信任后，可参考 [Apple 的说明](https://support.apple.com/zh-cn/guide/mac-help/mh40616/mac)，在「系统设置 → 隐私与安全性」中查看「仍要打开」选项。若校验不符或系统提示恶意软件，请停止安装。
 
 ## 今天怎么用？
 

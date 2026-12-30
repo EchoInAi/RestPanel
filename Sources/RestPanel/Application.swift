@@ -5,6 +5,8 @@ import RestCore
 
 @main
 struct RestPanelMain {
+    static let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.19"
+
     @MainActor static func main() {
         let application = NSApplication.shared
         let delegate = AppDelegate()
@@ -199,8 +201,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
         guard let directory = ProcessInfo.processInfo.environment["RESTPANEL_SMOKE_DIR"] else { return }
         let path = URL(fileURLWithPath: directory, isDirectory: true)
         func shot(_ name: String) -> String {
-            let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.18"
-            return "\(name)-codex-\(TimerEngine.dayKey(Date()))-v\(version).png"
+            "\(name)-codex-\(TimerEngine.dayKey(Date()))-v\(RestPanelMain.version).png"
         }
         try? FileManager.default.createDirectory(at: path, withIntermediateDirectories: true)
         func capture(_ view: NSView?, _ name: String) {
