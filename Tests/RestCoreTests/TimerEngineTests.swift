@@ -19,21 +19,31 @@ import XCTest
 
 final class TimerEngineTests: XCTestCase {
     private let base = Date(timeIntervalSince1970: 1_800_000_000)
+
     private func make(_ configure: (inout Settings) -> Void = { _ in }) -> TimerEngine {
         var settings = Settings(); settings.hasStarted = true; configure(&settings)
         var engine = TimerEngine(settings: settings)
         _ = engine.tick(at: base, idleSeconds: 0)
         return engine
     }
-    @discardableResult private func advance(_ engine: inout TimerEngine, from start: Int, seconds: Int,
-                                            idle: Bool = false, unavailable: Bool = false) -> [EngineEvent] {
+
+    @discardableResult
+    private func advance(
+        _ engine: inout TimerEngine, from start: Int, seconds: Int,
+        idle: Bool = false, unavailable: Bool = false
+    ) -> [EngineEvent] {
         guard seconds > 0 else { return [] }
         var events: [EngineEvent] = []
         for i in 1...seconds {
-            events += engine.tick(at: base.addingTimeInterval(Double(start + i)), idleSeconds: idle ? Double(i) : 0, unavailable: unavailable)
+            events += engine.tick(
+                at: base.addingTimeInterval(Double(start + i)),
+                idleSeconds: idle ? Double(i) : 0,
+                unavailable: unavailable
+            )
         }
         return events
     }
+
     func testAutomaticMonitoringStartsOnlyAfterOnboarding() {
         var e = TimerEngine()
         _ = e.tick(at: base, idleSeconds: 0)
