@@ -117,7 +117,6 @@
 "显示可拖动的悬浮倒计时" = "Show a draggable floating timer";
 "暂停计时" = "Pause";
 "暂勿打扰" = "Do Not Disturb";
-"暮紫、月光与漂浮空间" = "Twilight violet, moonlight and floating forms";
 "暮色远山" = "Dusk";
 "更多操作" = "More actions";
 "本周休息" = "Breaks this week";
@@ -162,7 +161,6 @@
 "紧急退出快捷键" = "Emergency shortcut";
 "紧急退出快捷键，点击后按下新的组合" = "Emergency shortcut. Click, then press a new combination";
 "约 %@ 秒后进入休息，请保存当前工作。" = "A break starts in about %@ seconds. Please save your work.";
-"纯黑、冷白与信号绿" = "Deep black, cool white and signal green";
 "练习完成" = "Practice complete";
 "练习完成。你已掌握退出方式。" = "Practice complete. You know how to exit a break.";
 "结束" = "End";
@@ -196,7 +194,6 @@
 "请选择小于 30 MB 的有效图片。" = "Choose a valid image smaller than 30 MB.";
 "调整" = "Edit";
 "调整时长" = "Adjust times";
-"超现实主义" = "Surreal";
 "距离下一次休息" = "Until your next break";
 "距离下次休息" = "Until your next break";
 "距离本次休息结束" = "Until this break ends";
@@ -226,7 +223,6 @@
 "预览休息画面" = "Preview break screen";
 "预览模式不会发送通知或播放声音。" = "Preview mode does not send notifications or play sounds.";
 "预览模式不会申请系统权限。" = "Preview mode does not request system permissions.";
-"黑色极简科技" = "Black Tech";
 "，切换主题" = ", switch theme";
 "，已选择" = ", selected";
 "学习 / 视频" = "Study / video";
@@ -249,8 +245,11 @@
 "让眼睛歇一会儿" = "Rest your eyes";
 "近 7 天" = "Last 7 days";
 "选择休息方式" = "Choose a break style";
-"深海蓝" = "Midnight Blue";
-"纸白" = "Paper White";
 "今日番茄" = "Pomodoros today";
 "今日概览" = "Today";
 "切换主题" = "Change theme";
+"准备专注" = "Ready to focus";
+"开始专注" = "Start focus";
+"继续专注" = "Resume focus";
+"设好时长后再开始。" = "Set your times, then start.";
+"双环" = "Twin Dial";
