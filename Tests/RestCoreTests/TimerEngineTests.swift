@@ -236,11 +236,14 @@ final class TimerEngineTests: XCTestCase {
         XCTAssertEqual(Settings().theme, .dopamine)
         XCTAssertEqual(TimerEngine().settings.theme, .dopamine)
         var existing = Settings()
-        existing.theme = .surreal
+        existing.themeChoice = "blackTech"
+        XCTAssertEqual(existing.theme, .paper)
+        existing.themeChoice = "surreal"
+        XCTAssertEqual(existing.theme, .midnight)
         let snapshot = try JSONEncoder().encode(TimerEngine(settings: existing))
         var restored = try JSONDecoder().decode(TimerEngine.self, from: snapshot)
         _ = restored.resume(at: base)
-        XCTAssertEqual(restored.settings.theme, .surreal)
+        XCTAssertEqual(restored.settings.theme, .midnight)
     }
     func testThemeSwitchPreservesClockAndRoundTrips() throws {
         var e = make()
@@ -286,7 +289,7 @@ final class TimerEngineTests: XCTestCase {
         var e = make { $0.workMinutes = 1 }
         advance(&e, from: 0, seconds: 60)
         settings = e.settings
-        settings.theme = .blackTech
+        settings.theme = .paper
         XCTAssertFalse(e.updateSettings(settings))
         XCTAssertEqual(e.settings.theme, .dopamine)
         XCTAssertNotNil(e.rest)

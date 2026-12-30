@@ -120,7 +120,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
             window.titlebarSeparatorStyle = .none
             window.titlebarAppearsTransparent = true
             window.backgroundColor = .windowBackgroundColor
-            window.appearance = NSAppearance(named: model.settings.theme == .dopamine ? .aqua : .darkAqua)
+            window.appearance = NSAppearance(named: model.settings.theme.scheme == .light ? .aqua : .darkAqua)
             window.contentView = NSHostingView(rootView: RootView(model: model))
             window.minSize = NSSize(width: 860, height: 660)
             window.isReleasedWhenClosed = false
@@ -151,7 +151,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
         previewWindow?.makeKeyAndOrderFront(nil)
     }
     private func refresh() {
-        let appearance: NSAppearance.Name = model.settings.theme == .dopamine ? .aqua : .darkAqua
+        let appearance: NSAppearance.Name = model.settings.theme.scheme == .light ? .aqua : .darkAqua
         if let window = mainWindow, window.appearance?.name != appearance {
             window.appearance = NSAppearance(named: appearance)
         }
@@ -199,7 +199,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
         guard let directory = ProcessInfo.processInfo.environment["RESTPANEL_SMOKE_DIR"] else { return }
         let path = URL(fileURLWithPath: directory, isDirectory: true)
         func shot(_ name: String) -> String {
-            let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.17"
+            let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.18"
             return "\(name)-codex-\(TimerEngine.dayKey(Date()))-v\(version).png"
         }
         try? FileManager.default.createDirectory(at: path, withIntermediateDirectories: true)
@@ -215,11 +215,28 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
             print("Overview smoke completed: tracking=\(model.settings.tracking.rawValue); language=\(L10n.language)")
             return
         }
+        if ProcessInfo.processInfo.environment["RESTPANEL_SMOKE_FOCUS"] == "themes" {
+            // Exercise live transitions, including switching between top and side navigation.
+            let start = model.engine.workRemaining
+            let sequence: [(AppTheme, String)] = [(.midnight, "midnight"), (.paper, "paper"), (.dopamine, "dopamine")]
+            for (index, item) in sequence.enumerated() {
+                DispatchQueue.main.asyncAfter(deadline: .now() + Double(index)) { [weak self] in
+                    self?.model.change(\.theme, to: item.0)
+                }
+                DispatchQueue.main.asyncAfter(deadline: .now() + Double(index) + 0.65) { [weak self] in
+                    guard let self, self.model.settings.theme == item.0,
+                          self.model.engine.workRemaining == start, !self.model.blockingRest else { return }
+                    capture(self.mainWindow?.contentView, shot(item.1))
+                    print("Theme switch OK: \(item.1), remaining=\(start)")
+                }
+            }
+            return
+        }
         func capturePanel<V: View>(_ content: V, name: String) {
             let host = NSHostingView(rootView: content)
             host.frame = NSRect(origin: .zero, size: host.fittingSize)
             let window = NSWindow(contentRect: host.frame, styleMask: [.borderless], backing: .buffered, defer: false)
-            window.appearance = NSAppearance(named: model.settings.theme == .dopamine ? .aqua : .darkAqua)
+            window.appearance = NSAppearance(named: model.settings.theme.scheme == .light ? .aqua : .darkAqua)
             window.contentView = host
             window.orderFront(nil)
             host.layoutSubtreeIfNeeded()

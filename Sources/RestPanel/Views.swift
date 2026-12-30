@@ -11,60 +11,31 @@ struct RootView: View {
     private var accent: Color { theme.accent }
     private var surface: Color { theme.surface }
     var body: some View {
-        HStack(spacing: 0) {
-            VStack(alignment: .leading, spacing: 34) {
-                HStack(spacing: 11) {
-                    ClosedEyesMark().fill(accent).frame(width: 27, height: 14)
-                        .frame(width: 40, height: 40).background(theme.surface, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-                        .shadow(color: .black.opacity(0.07), radius: 4, y: 2).accessibilityHidden(true)
-                    Text(L("到点")).font(.system(size: 22, weight: .semibold))
-                }.padding(.leading, 10).padding(.top, 48)
-                VStack(spacing: 6) {
-                    nav("概览", icon: "timer")
-                    nav("使用统计", icon: "chart.bar.fill")
-                    nav("偏好设置", icon: "gearshape")
-                    nav("关于", icon: "info.circle")
+        VStack(spacing: 0) {
+            if theme == .dopamine {
+                HStack(spacing: 16) {
+                    brand
+                    Spacer()
+                    pages
+                    Spacer()
+                    themeMenu
+                    quit
+                }.padding(.horizontal, 32).padding(.top, 31).padding(.bottom, 14)
+                content
+            } else {
+                HStack(spacing: 0) {
+                    VStack(alignment: .leading, spacing: 28) {
+                        brand.padding(.leading, 10).padding(.top, 46)
+                        VStack(spacing: theme == .midnight ? 14 : 4) { pages }
+                        Spacer()
+                        themeMenu.padding(.leading, 8)
+                        quit.padding(.leading, 10).padding(.bottom, 26)
+                    }.padding(.horizontal, 12).frame(width: 188).background(theme.sidebar)
+                    Rectangle().fill(theme.line).frame(width: 1)
+                    content
                 }
-                Spacer()
-                Button { NSApp.terminate(nil) } label: {
-                    HStack(spacing: 12) {
-                        Image(systemName: "power").frame(width: 20)
-                        Text(L("退出应用"))
-                    }.frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(.horizontal, 14).frame(height: 38).contentShape(Rectangle())
-                }.buttonStyle(.plain).foregroundStyle(theme.muted).disabled(model.strict)
-                    .help(model.strict ? L("强制休息期间，请长按 %@ 5 秒紧急退出休息", model.settings.emergencyShortcut.display) : L("退出到点并停止监测（⌘Q）"))
-                    .padding(.bottom, 22)
-            }.padding(.horizontal, 14).frame(width: 196).background(theme.sidebar)
-            Rectangle().fill(theme.ink.opacity(0.065)).frame(width: 1)
-            VStack(spacing: 0) {
-                if let message = model.banner {
-                    HStack(spacing: 12) {
-                        Image(systemName: "bell.badge").foregroundStyle(accent)
-                        Text(message).frame(maxWidth: .infinity, alignment: .leading).fixedSize(horizontal: false, vertical: true)
-                        Button { model.banner = nil } label: { Image(systemName: "xmark") }.buttonStyle(.plain).help(L("关闭提示"))
-                    }.padding(14).background(surface, in: RoundedRectangle(cornerRadius: 14))
-                        .padding(.horizontal, 32).padding(.top, 30)
-                }
-                if model.selectedPage == "概览" {
-                    DashboardView(model: model)
-                } else {
-                    ScrollView {
-                        VStack(alignment: .leading, spacing: 24) {
-                            if model.selectedPage != "关于" {
-                                Text(L(model.selectedPage)).font(.system(size: 29, weight: .bold))
-                            }
-                            switch model.selectedPage {
-                            case "偏好设置": SettingsView(model: model)
-                            case "使用统计": StatsView(model: model)
-                            default: AboutView(model: model)
-                            }
-                        }.frame(maxWidth: 760, alignment: .leading).padding(.horizontal, 36).padding(.vertical, 44)
-                            .frame(maxWidth: .infinity)
-                    }.id(model.selectedPage)
-                }
-            }.background(ThemeBackdrop(theme: theme))
-        }.ignoresSafeArea(.container, edges: .top)
+            }
+        }.background(theme.base).ignoresSafeArea(.container, edges: .top)
         .font(.system(size: 14)).foregroundStyle(theme.ink).tint(accent).preferredColorScheme(theme.scheme).environment(\.appTheme, theme).environment(\.locale, L10n.locale)
         .frame(minWidth: 860, minHeight: 640)
         .sheet(isPresented: $model.showingWelcome) { WelcomeView(model: model) }
@@ -80,19 +51,113 @@ struct RootView: View {
             Button(L("知道了"), role: .cancel) { model.errorMessage = nil }
         } message: { Text(L(model.errorMessage ?? "")) }
     }
+    private var content: some View {
+        VStack(spacing: 0) {
+            if let message = model.banner {
+                HStack(spacing: 12) {
+                    Image(systemName: "bell.badge").foregroundStyle(accent)
+                    Text(message).frame(maxWidth: .infinity, alignment: .leading).fixedSize(horizontal: false, vertical: true)
+                    Button { model.banner = nil } label: { Image(systemName: "xmark") }.buttonStyle(.plain).help(L("关闭提示"))
+                }.padding(14).background(surface, in: RoundedRectangle(cornerRadius: 14))
+                    .padding(.horizontal, 32).padding(.top, theme == .dopamine ? 0 : 30)
+            }
+            if model.selectedPage == "概览" {
+                DashboardView(model: model)
+            } else {
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 24) {
+                        if model.selectedPage != "关于" {
+                            Text(L(model.selectedPage)).font(.system(size: 29, weight: .bold))
+                        }
+                        switch model.selectedPage {
+                        case "偏好设置": SettingsView(model: model)
+                        case "使用统计": StatsView(model: model)
+                        default: AboutView(model: model)
+                        }
+                    }.frame(maxWidth: 760, alignment: .leading).padding(.horizontal, 36).padding(.vertical, theme == .dopamine ? 20 : 44)
+                        .frame(maxWidth: .infinity)
+                }.id(model.selectedPage)
+            }
+        }.background(ThemeBackdrop(theme: theme))
+    }
+
+    private var brand: some View {
+        HStack(spacing: 10) {
+            if theme == .dopamine {
+                HStack(spacing: -2) {
+                    ForEach(0..<2, id: \.self) { _ in
+                        Capsule().fill(theme.ink).frame(width: 19, height: 25)
+                            .overlay(Circle().fill(.white).frame(width: 6, height: 6).offset(x: 2, y: -4))
+                    }
+                }.rotationEffect(.degrees(8))
+            } else if theme == .midnight {
+                ClosedEyesMark().fill(rgb(0x5585FF)).frame(width: 35, height: 15)
+                    .shadow(color: .blue, radius: 9)
+            } else {
+                ClosedEyesMark().fill(.white).frame(width: 23, height: 12)
+                    .frame(width: 36, height: 36).background(theme.ink, in: RoundedRectangle(cornerRadius: 10))
+            }
+            Text(L("到点")).font(.system(size: 22, weight: .bold, design: theme.clockDesign))
+        }
+    }
+
+    private var themeMenu: some View {
+        Menu {
+            ForEach(AppTheme.allCases, id: \.self) { choice in
+                Button { model.change(\.theme, to: choice) } label: {
+                    if theme == choice { Label(choice.title, systemImage: "checkmark") }
+                    else { Text(choice.title) }
+                }
+            }
+        } label: {
+            HStack(spacing: 7) {
+                Image(systemName: "paintpalette")
+                Text(theme.title)
+            }.font(.system(size: 13, weight: .medium)).padding(.horizontal, 12).frame(height: 34)
+                .background(theme.surface, in: Capsule()).overlay(Capsule().strokeBorder(theme.line))
+        }.menuStyle(.borderlessButton).menuIndicator(.visible).fixedSize()
+            .disabled(model.resting).help(L("切换主题"))
+    }
+
+    private var quit: some View {
+        Button { NSApp.terminate(nil) } label: {
+            HStack(spacing: 10) {
+                Image(systemName: "power").frame(width: theme == .dopamine ? 36 : 22, height: 36)
+                if theme != .dopamine { Text(L("退出应用")) }
+            }.contentShape(Rectangle())
+        }.buttonStyle(.plain).foregroundStyle(theme == .dopamine ? theme.base : theme.muted)
+            .background(theme == .dopamine ? theme.ink : .clear, in: Circle())
+            .accessibilityLabel(L("退出应用")).disabled(model.strict)
+            .help(model.strict ? L("强制休息期间，请长按 %@ 5 秒紧急退出休息", model.settings.emergencyShortcut.display) : L("退出到点并停止监测（⌘Q）"))
+    }
+
+    @ViewBuilder private var pages: some View {
+        nav("概览", icon: "house")
+        nav("使用统计", icon: "chart.bar")
+        nav("偏好设置", icon: "gearshape")
+        nav("关于", icon: "info.circle")
+    }
+
     private func nav(_ label: String, icon: String) -> some View {
-        Button { model.selectedPage = label } label: {
+        let selected = model.selectedPage == label
+        return Button { model.selectedPage = label } label: {
             HStack(spacing: 12) {
-                Image(systemName: icon).font(.system(size: 16, weight: .medium)).frame(width: 20)
-                Text(L(label)).font(.system(size: 15, weight: model.selectedPage == label ? .semibold : .regular))
-            }.foregroundStyle(model.selectedPage == label ? theme.accent : theme.ink)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.horizontal, 12)
-                .frame(height: 42)
-                .contentShape(Rectangle())
-        }.buttonStyle(SidebarNavigationStyle(selected: model.selectedPage == label, theme: theme))
+                if theme == .midnight {
+                    Image(systemName: icon).font(.system(size: 16, weight: .medium))
+                        .frame(width: 40, height: 40).background {
+                            if selected { BlueGlass() }
+                            else { Circle().fill(rgb(0x101529)) }
+                        }
+                } else if theme == .paper {
+                    Image(systemName: icon).frame(width: 18)
+                }
+                Text(L(label)).font(.system(size: 14, weight: theme == .dopamine ? .bold : selected ? .semibold : .regular))
+                if theme != .dopamine { Spacer(minLength: 0) }
+            }.padding(.horizontal, theme == .midnight ? 6 : 13)
+                .frame(height: theme == .midnight ? 44 : 36).contentShape(Rectangle())
+        }.buttonStyle(SidebarNavigationStyle(selected: selected, theme: theme))
             .focused($focusedSidebarPage, equals: label)
-            .accessibilityAddTraits(model.selectedPage == label ? .isSelected : [])
+            .accessibilityAddTraits(selected ? .isSelected : [])
     }
 }
 
@@ -100,19 +165,16 @@ private struct SidebarNavigationStyle: ButtonStyle {
     let selected: Bool
     let theme: AppTheme
     @State private var hovered = false
-
     func makeBody(configuration: Configuration) -> some View {
+        let shape = RoundedRectangle(cornerRadius: theme == .paper ? 9 : 22, style: .continuous)
         configuration.label
             .background {
-                RoundedRectangle(cornerRadius: 12, style: .continuous)
-                    .fill(selected ? theme.selection : theme.ink.opacity(configuration.isPressed ? 0.10 : hovered ? 0.05 : 0))
+                if selected && theme == .dopamine { Capsule().fill(butter) }
+                else if selected && theme == .paper {
+                    shape.fill(.white).overlay(shape.strokeBorder(theme.line)).shadow(color: .black.opacity(0.04), radius: 2, y: 1)
+                } else { shape.fill(theme.ink.opacity(hovered ? 0.055 : 0)) }
             }
-            .overlay {
-                RoundedRectangle(cornerRadius: 12, style: .continuous)
-                    .fill(theme.ink.opacity(selected && configuration.isPressed ? 0.06 : 0))
-                    .allowsHitTesting(false)
-            }
-            .contentShape(Rectangle())
+            .opacity(configuration.isPressed ? 0.68 : 1)
             .onHover { hovered = $0 }
             .animation(.easeOut(duration: 0.10), value: hovered)
     }
@@ -340,8 +402,8 @@ struct SettingsView: View {
             VStack(alignment: .leading, spacing: 18) {
                 content()
             }.padding(20).frame(maxWidth: .infinity, alignment: .leading)
-                .background(surface.opacity(0.94), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(theme.ink.opacity(0.07)))
+                .background(surface.opacity(0.94), in: RoundedRectangle(cornerRadius: theme.panelRadius, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: theme.panelRadius, style: .continuous).strokeBorder(theme.ink.opacity(0.07)))
         }
     }
 
@@ -395,7 +457,7 @@ struct StatsView: View {
                          AppModel.duration(day.stats.usageSeconds), String(day.stats.breaksCompleted),
                          String(day.stats.naturalBreaks), String(day.stats.emergencyExits)])
                 }
-            }.padding(.horizontal, 20).background(surface, in: RoundedRectangle(cornerRadius: 16))
+            }.padding(.horizontal, 20).background(surface, in: RoundedRectangle(cornerRadius: theme.panelRadius))
                 .help(L("完成休息包含仅提醒模式的计时。自然休息单独统计。"))
         }
     }
@@ -417,7 +479,7 @@ struct AboutView: View {
             Image(nsImage: NSImage(named: NSImage.applicationIconName) ?? ClosedEyesGeometry.menuImage())
                 .resizable().frame(width: 108, height: 108).accessibilityLabel(L("到点 · 闭目图标"))
             Text(L("到点")).font(.system(size: 32, weight: .bold))
-            Text(L("%@ · 本地预览版", Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.17"))
+            Text(L("%@ · 本地预览版", Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.18"))
                 .foregroundStyle(theme.muted)
             VStack(alignment: .leading, spacing: 18) {
                 Label(L("仅存本机 · 无需联网"), systemImage: "lock.shield")
@@ -444,7 +506,7 @@ struct Metric: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack(spacing: 8) {
-                Image(systemName: icon).foregroundStyle(icon == "timer" ? theme.spectrum[0] : icon == "leaf.fill" ? theme.secondaryAccent : theme.accent)
+                Image(systemName: icon).foregroundStyle(icon == "timer" ? theme == .midnight ? rgb(0xA09AFF) : rgb(0xD44762) : icon == "leaf.fill" ? theme.secondaryAccent : theme.accent)
                 Text(title).foregroundStyle(theme.muted)
             }.font(.system(size: 14, weight: .medium))
             Text(value).font(.system(size: 27, weight: .semibold, design: .rounded)).lineLimit(1).minimumScaleFactor(0.63)
@@ -511,8 +573,12 @@ struct BreakView: View {
                         }
                     }.frame(height: 40)
                     Spacer()
-                    ClosedEyesMark().fill(restInk).frame(width: 62 * scale, height: 20 * scale)
-                        .padding(.bottom, 24 * scale).accessibilityHidden(true)
+                    if model.settings.background == .theme && theme == .paper {
+                        DeskFolder(index: 1).frame(width: 112 * scale, height: 89 * scale).padding(.bottom, 18 * scale)
+                    } else {
+                        ClosedEyesMark().fill(restInk).frame(width: 62 * scale, height: 20 * scale)
+                            .padding(.bottom, 24 * scale).accessibilityHidden(true)
+                    }
                     Text(L("让眼睛歇一会儿")).font(.system(size: 33 * scale, weight: .semibold))
                     Text(L("看看远处，放松肩膀，喝一口水。")).font(.system(size: max(15, 17 * scale)))
                         .foregroundStyle(restInk.opacity(0.76)).padding(.top, 12 * scale)

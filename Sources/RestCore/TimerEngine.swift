@@ -5,7 +5,10 @@ public enum TrackingMode: String, Codable, CaseIterable { case automatic, contin
 public enum ReminderStyle: String, Codable, CaseIterable { case strict, flexible, soundOnly }
 public enum BackgroundStyle: String, Codable, CaseIterable { case theme, forest, dusk, plain, custom }
 public enum AppTheme: String, Codable, CaseIterable {
-    case dopamine, surreal, blackTech
+    // Keep the stored identifiers so existing selections survive the redesign.
+    case dopamine
+    case midnight = "surreal"
+    case paper = "blackTech"
     public static let defaultTheme: Self = .dopamine
 }
 
