@@ -12,72 +12,60 @@ struct RootView: View {
     private var surface: Color { theme.surface }
     var body: some View {
         HStack(spacing: 0) {
-            VStack(alignment: .leading, spacing: 24) {
-                HStack(spacing: 10) {
-                    ClosedEyesMark().fill(accent).frame(width: 30, height: 18).accessibilityHidden(true)
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text(L("到点")).font(.system(size: 17, weight: .semibold))
-                        Text(L("自动计时 · 到点休息")).font(.system(size: 9, weight: .medium, design: .monospaced)).tracking(2).foregroundStyle(theme.muted)
-                    }
-                }.padding(.top, 20).padding(.bottom, 12)
+            VStack(alignment: .leading, spacing: 34) {
+                HStack(spacing: 11) {
+                    ClosedEyesMark().fill(accent).frame(width: 27, height: 14)
+                        .frame(width: 40, height: 40).background(theme.surface, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                        .shadow(color: .black.opacity(0.07), radius: 4, y: 2).accessibilityHidden(true)
+                    Text(L("到点")).font(.system(size: 22, weight: .semibold))
+                }.padding(.leading, 10).padding(.top, 48)
                 VStack(spacing: 6) {
-                    nav("概览", icon: "circle.dotted.circle")
-                    nav("使用统计", icon: "chart.bar.xaxis")
-                    nav("偏好设置", icon: "slider.horizontal.3")
+                    nav("概览", icon: "timer")
+                    nav("使用统计", icon: "chart.bar.fill")
+                    nav("偏好设置", icon: "gearshape")
                     nav("关于", icon: "info.circle")
                 }
                 Spacer()
                 Button { NSApp.terminate(nil) } label: {
-                    Label(L("退出应用"), systemImage: "power")
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(.horizontal, 12).frame(height: 34)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .foregroundStyle(theme.muted)
-                .disabled(model.strict)
-                .help(model.strict ? L("强制休息期间，请长按 %@ 5 秒紧急退出休息", model.settings.emergencyShortcut.display) : L("退出到点并停止监测（⌘Q）"))
-                Text(L("留一点时间，给自己。"))
-                    .font(.system(size: 11)).foregroundStyle(theme.muted).padding(.bottom, 8)
-            }.padding(20).frame(width: 210).background(theme.sidebar)
-            Divider()
+                    HStack(spacing: 12) {
+                        Image(systemName: "power").frame(width: 20)
+                        Text(L("退出应用"))
+                    }.frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.horizontal, 14).frame(height: 38).contentShape(Rectangle())
+                }.buttonStyle(.plain).foregroundStyle(theme.muted).disabled(model.strict)
+                    .help(model.strict ? L("强制休息期间，请长按 %@ 5 秒紧急退出休息", model.settings.emergencyShortcut.display) : L("退出到点并停止监测（⌘Q）"))
+                    .padding(.bottom, 22)
+            }.padding(.horizontal, 14).frame(width: 196).background(theme.sidebar)
+            Rectangle().fill(theme.ink.opacity(0.065)).frame(width: 1)
             VStack(spacing: 0) {
-                HStack {
-                    Text(L(model.selectedPage)).font(.system(size: 15, weight: .semibold))
-                    Spacer()
-                    Text(L("仅存本机 · 无需联网")).font(.system(size: 11)).foregroundStyle(theme.muted)
-                }.padding(.horizontal, 28).frame(height: 56)
-                Divider()
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 24) {
-                        if model.isDemo {
-                            info(L("这是界面预览，不会监测或限制电脑。正常打开 App 后即可开始使用。"), icon: "eye")
-                        } else if !model.started {
-                            VStack(alignment: .leading, spacing: 12) {
-                                Text(L("让休息成为工作的一部分")).font(.title2.weight(.semibold))
-                                Text(L("开始后自动估算使用时长，默认每 30 分钟休息 3 分钟。强制休息时，长按 %@ 5 秒可紧急退出。", model.settings.emergencyShortcut.display))
-                                    .foregroundStyle(theme.muted).fixedSize(horizontal: false, vertical: true)
-                                Button(L("开始自动监测")) { model.begin() }.buttonStyle(.borderedProminent).tint(accent)
-                            }.padding(20).frame(maxWidth: .infinity, alignment: .leading).background(accent.opacity(0.09), in: RoundedRectangle(cornerRadius: 12))
-                        }
-                        if let message = model.banner {
-                            HStack(alignment: .top) {
-                                Image(systemName: "bell.badge").foregroundStyle(accent)
-                                Text(message).font(.callout).frame(maxWidth: .infinity, alignment: .leading)
-                                Button { model.banner = nil } label: { Image(systemName: "xmark") }.buttonStyle(.plain).help(L("关闭提示"))
-                            }.padding(12).background(surface, in: RoundedRectangle(cornerRadius: 8))
-                        }
-                        switch model.selectedPage {
-                        case "偏好设置": SettingsView(model: model)
-                        case "使用统计": StatsView(model: model)
-                        case "关于": AboutView(model: model)
-                        default: DashboardView(model: model)
-                        }
-                    }.padding(28)
+                if let message = model.banner {
+                    HStack(spacing: 12) {
+                        Image(systemName: "bell.badge").foregroundStyle(accent)
+                        Text(message).frame(maxWidth: .infinity, alignment: .leading).fixedSize(horizontal: false, vertical: true)
+                        Button { model.banner = nil } label: { Image(systemName: "xmark") }.buttonStyle(.plain).help(L("关闭提示"))
+                    }.padding(14).background(surface, in: RoundedRectangle(cornerRadius: 14))
+                        .padding(.horizontal, 32).padding(.top, 30)
+                }
+                if model.selectedPage == "概览" {
+                    DashboardView(model: model)
+                } else {
+                    ScrollView {
+                        VStack(alignment: .leading, spacing: 24) {
+                            if model.selectedPage != "关于" {
+                                Text(L(model.selectedPage)).font(.system(size: 29, weight: .bold))
+                            }
+                            switch model.selectedPage {
+                            case "偏好设置": SettingsView(model: model)
+                            case "使用统计": StatsView(model: model)
+                            default: AboutView(model: model)
+                            }
+                        }.frame(maxWidth: 760, alignment: .leading).padding(.horizontal, 36).padding(.vertical, 44)
+                            .frame(maxWidth: .infinity)
+                    }.id(model.selectedPage)
                 }
             }.background(ThemeBackdrop(theme: theme))
-        }
-        .font(.system(size: 13)).foregroundStyle(theme.ink).tint(accent).preferredColorScheme(theme.scheme).environment(\.appTheme, theme).environment(\.locale, L10n.locale)
+        }.ignoresSafeArea(.container, edges: .top)
+        .font(.system(size: 14)).foregroundStyle(theme.ink).tint(accent).preferredColorScheme(theme.scheme).environment(\.appTheme, theme).environment(\.locale, L10n.locale)
         .frame(minWidth: 860, minHeight: 640)
         .sheet(isPresented: $model.showingWelcome) { WelcomeView(model: model) }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
@@ -94,10 +82,13 @@ struct RootView: View {
     }
     private func nav(_ label: String, icon: String) -> some View {
         Button { model.selectedPage = label } label: {
-            Label(L(label), systemImage: icon)
+            HStack(spacing: 12) {
+                Image(systemName: icon).font(.system(size: 16, weight: .medium)).frame(width: 20)
+                Text(L(label)).font(.system(size: 15, weight: model.selectedPage == label ? .semibold : .regular))
+            }.foregroundStyle(model.selectedPage == label ? theme.accent : theme.ink)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, 12)
-                .frame(height: 38)
+                .frame(height: 42)
                 .contentShape(Rectangle())
         }.buttonStyle(SidebarNavigationStyle(selected: model.selectedPage == label, theme: theme))
             .focused($focusedSidebarPage, equals: label)
@@ -113,91 +104,17 @@ private struct SidebarNavigationStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .background {
-                RoundedRectangle(cornerRadius: 6)
+                RoundedRectangle(cornerRadius: 12, style: .continuous)
                     .fill(selected ? theme.selection : theme.ink.opacity(configuration.isPressed ? 0.10 : hovered ? 0.05 : 0))
             }
             .overlay {
-                RoundedRectangle(cornerRadius: 6)
+                RoundedRectangle(cornerRadius: 12, style: .continuous)
                     .fill(theme.ink.opacity(selected && configuration.isPressed ? 0.06 : 0))
                     .allowsHitTesting(false)
             }
             .contentShape(Rectangle())
             .onHover { hovered = $0 }
             .animation(.easeOut(duration: 0.10), value: hovered)
-    }
-}
-
-struct DashboardView: View {
-    @ObservedObject var model: AppModel
-    private var theme: AppTheme { model.settings.theme }
-    private var accent: Color { theme.accent }
-    private var surface: Color { theme.surface }
-    @State private var showingTiming = false
-    @State private var showingDND = false
-    private var dndActive: Bool { model.engine.isDND(at: model.now) }
-    var body: some View {
-        VStack(spacing: 0) {
-            HStack {
-                Picker(L("工作模式"), selection: model.binding(\.mode)) {
-                    Text(L("周期休息")).tag(WorkMode.interval)
-                    Text(L("番茄专注")).tag(WorkMode.pomodoro)
-                }.pickerStyle(.segmented).labelsHidden().frame(width: 220).disabled(model.resting)
-                Spacer()
-                TrackingModeMenu(model: model).fixedSize()
-            }
-            VStack(spacing: 18) {
-                HStack(spacing: 7) {
-                    Circle().fill(model.engine.paused ? .gray : accent).frame(width: 6, height: 6)
-                    Text(model.started && !model.resting && !model.engine.paused && !dndActive && !model.engine.isAway ? (model.settings.mode == .interval ? L("正在工作") : L("正在专注")) : model.statusText).font(.system(size: 12)).foregroundStyle(theme.muted)
-                }
-                Text(model.remainingText).font(.system(size: 84, weight: theme.clockWeight, design: theme.clockDesign)).monospacedDigit()
-                    .minimumScaleFactor(0.7).lineLimit(1)
-                Text(model.resting ? L("距离本次休息结束") : L("距离下一次休息")).foregroundStyle(theme.muted)
-                Button { showingDND = false; showingTiming.toggle() } label: {
-                    HStack(spacing: 10) {
-                        Text(L("%@ %@ 分钟 · %@ %@ 分钟", model.settings.mode == .interval ? L("工作") : L("专注"), Int(model.settings.workSeconds / 60), model.settings.mode == .interval ? L("休息") : L("短休息"), Int(model.settings.basicRestSeconds / 60)))
-                        Text(L("调整")).foregroundStyle(accent)
-                        Image(systemName: "chevron.down").font(.system(size: 9)).foregroundStyle(accent)
-                    }.font(.system(size: 12)).padding(.vertical, 8)
-                }.buttonStyle(.plain).disabled(model.resting)
-                    .popover(isPresented: $showingTiming, arrowEdge: .bottom) { TimingPopover(model: model) }
-                HStack(spacing: 12) {
-                    if model.reminderRest {
-                        Button(L("跳过本次休息计时")) { model.skip() }.buttonStyle(.bordered)
-                    } else {
-                    Button { if model.started { model.pause() } else { model.begin() } } label: {
-                        Label(!model.started ? L("开始计时") : model.engine.paused ? L("继续计时") : L("暂停计时"),
-                              systemImage: !model.started || model.engine.paused ? "play.fill" : "pause.fill")
-                            .frame(width: 104, height: 34)
-                    }.buttonStyle(.plain).background(theme.selection, in: RoundedRectangle(cornerRadius: theme.radius))
-                        .disabled(model.resting)
-                    }
-                    Button { showingTiming = false; showingDND.toggle() } label: {
-                        Label(dndActive ? L("勿扰中") : L("暂勿打扰"), systemImage: "moon")
-                            .frame(height: 34).padding(.horizontal, 12)
-                    }.buttonStyle(.plain).foregroundStyle(dndActive ? accent : theme.muted)
-                        .disabled(!model.started || model.resting)
-                        .popover(isPresented: $showingDND, arrowEdge: .bottom) { DNDPopover(model: model) }
-                    Menu {
-                        Button(L("重新开始本轮")) { model.restart() }.disabled(!model.started || model.resting)
-                    } label: { Image(systemName: "ellipsis").frame(width: 24, height: 34) }
-                        .menuStyle(.borderlessButton).fixedSize().help(L("更多操作"))
-                }
-                HStack(spacing: 10) {
-                    if let until = model.engine.dndUntil, dndActive {
-                        Text(L("勿扰剩余 %@", AppModel.time(until.timeIntervalSince(model.now))))
-                        Button(L("结束")) { model.dnd(nil) }.buttonStyle(.plain).foregroundStyle(accent)
-                    } else { Text(model.reminderRest ? L("仅提醒不会遮挡桌面；计时完成不代表已离开屏幕。") : model.settingsFeedback ?? (model.settings.tracking == .continuous ? L("学习 / 视频计时中 · 无操作也继续累计") : L("休息时，一起提醒你喝口水。"))) }
-                }.font(.system(size: 11)).foregroundStyle(theme.muted).frame(height: 18)
-            }.frame(maxWidth: .infinity).padding(.top, 52).padding(.bottom, 52)
-            Divider()
-            HStack(spacing: 28) {
-                Label(L("今日使用  %@", AppModel.duration(model.today.usageSeconds)), systemImage: "desktopcomputer")
-                Label(L("休息计时 / 自然休息  %@ 次", model.today.breaksCompleted + model.today.naturalBreaks), systemImage: "leaf")
-                Spacer()
-                Button(L("查看统计")) { model.selectedPage = "使用统计" }.buttonStyle(.plain)
-            }.font(.system(size: 11)).foregroundStyle(theme.muted).padding(.top, 20)
-        }
     }
 }
 
@@ -226,7 +143,7 @@ struct TimingPopover: View {
                 Stepper(L("每 %@ 个番茄长休息", model.settings.longRestEvery), value: model.binding(\.longRestEvery), in: 2...12)
             }
             Divider()
-            Text(model.settingsFeedback ?? L("自动保存 · 输入后按回车或移开焦点生效。修改时长会重启本轮，保留统计和暂停状态。"))
+            Text(model.settingsFeedback ?? L("修改时长会重新开始本轮计时。"))
                 .font(.caption).foregroundStyle(theme.muted).fixedSize(horizontal: false, vertical: true)
         }.padding(20).background(surface).frame(width: 290).disabled(model.resting).preferredColorScheme(theme.scheme).foregroundStyle(theme.ink).tint(accent).environment(\.appTheme, theme)
     }
@@ -245,7 +162,7 @@ struct DNDPopover: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             Text(L("暂勿打扰")).font(.headline)
-            Text(L("继续记录使用时间，暂缓休息提醒。结束后先预告，再进入休息。"))
+            Text(L("暂停提醒，继续计时。"))
                 .font(.caption).foregroundStyle(theme.muted).fixedSize(horizontal: false, vertical: true)
             HStack {
                 Button(L("30 分钟")) { model.dnd(30) }
@@ -328,41 +245,50 @@ struct SettingsView: View {
     private var surface: Color { theme.surface }
     var body: some View {
         VStack(alignment: .leading, spacing: 24) {
-            Text(L("找到适合你的节奏")).font(.system(size: 26, weight: .semibold))
-            info(L("常用时长与暂勿打扰在概览调整；喝水与休息一起提醒。"), icon: "slider.horizontal.3")
-            Button(L("前往概览调整时间")) { model.selectedPage = "概览" }
             settingsGroup(L("外观主题"), icon: "paintpalette") {
                 ThemePicker(model: model)
-                Text(theme.caption + L(" · 立即保存，当前计时保持不变。"))
-                    .font(.caption).foregroundStyle(theme.muted)
             }
             settingsGroup(L("计时与提醒"), icon: "timer") {
-                Picker(L("计时方式"), selection: model.binding(\.tracking)) {
-                    Text(L("自动监测")).tag(TrackingMode.automatic)
-                    Text(L("学习 / 视频：持续计时")).tag(TrackingMode.continuous)
+                HStack {
+                    Text(L("计时方式"))
+                    Spacer()
+                    Picker(L("计时方式"), selection: model.binding(\.tracking)) {
+                        Text(L("自动监测")).tag(TrackingMode.automatic)
+                        Text(L("学习 / 视频：持续计时")).tag(TrackingMode.continuous)
+                    }.labelsHidden().frame(width: 230)
                 }
-                Text(L("自动监测：无操作满 2 分钟后扣除空闲；持续计时：清醒且未锁屏时累计。"))
-                    .font(.caption).foregroundStyle(theme.muted).fixedSize(horizontal: false, vertical: true)
+                .help(L("自动监测：无操作满 2 分钟后扣除空闲；持续计时：清醒且未锁屏时累计。"))
                 TimeInput(title: L("提前提醒"), value: model.binding(\.warningSeconds), range: 10...120, unit: L("秒"), step: 10)
-                Toggle(L("播放提醒声音"), isOn: model.binding(\.soundEnabled))
-                Picker(L("休息方式"), selection: model.binding(\.reminderStyle)) {
-                    Text(L("强制休息")).tag(ReminderStyle.strict)
-                    Text(L("可跳过休息")).tag(ReminderStyle.flexible)
-                    Text(L("仅提醒")).tag(ReminderStyle.soundOnly)
+                HStack {
+                    Text(L("播放提醒声音"))
+                    Spacer()
+                    Toggle(L("播放提醒声音"), isOn: model.binding(\.soundEnabled)).labelsHidden()
                 }
-                Text(L("仅提醒会保留休息倒计时并推进番茄轮次，但不遮挡桌面。完成计时不代表已离开屏幕。"))
-                    .font(.caption).foregroundStyle(theme.muted).fixedSize(horizontal: false, vertical: true)
+                HStack {
+                    Text(L("休息方式"))
+                    Spacer()
+                    Picker(L("休息方式"), selection: model.binding(\.reminderStyle)) {
+                        Text(L("强制休息")).tag(ReminderStyle.strict)
+                        Text(L("可跳过休息")).tag(ReminderStyle.flexible)
+                        Text(L("仅提醒")).tag(ReminderStyle.soundOnly)
+                    }.labelsHidden().frame(width: 230)
+                }
+                .help(L("仅提醒会保留休息倒计时并推进番茄轮次，但不遮挡桌面。完成计时不代表已离开屏幕。"))
             }
             settingsGroup(L("通知状态"), icon: "bell") {
                 NotificationSettingsView(model: model)
             }
             settingsGroup(L("休息画面"), icon: "rectangle.inset.filled") {
-                Picker(L("休息背景"), selection: model.binding(\.background)) {
-                    Text(L("跟随主题")).tag(RestCore.BackgroundStyle.theme)
-                    Text(L("山间绿意")).tag(RestCore.BackgroundStyle.forest)
-                    Text(L("暮色远山")).tag(RestCore.BackgroundStyle.dusk)
-                    Text(L("安静纯色")).tag(RestCore.BackgroundStyle.plain)
-                    if model.customImage != nil { Text(L("我的壁纸")).tag(RestCore.BackgroundStyle.custom) }
+                HStack {
+                    Text(L("休息背景"))
+                    Spacer()
+                    Picker(L("休息背景"), selection: model.binding(\.background)) {
+                        Text(L("跟随主题")).tag(RestCore.BackgroundStyle.theme)
+                        Text(L("山间绿意")).tag(RestCore.BackgroundStyle.forest)
+                        Text(L("暮色远山")).tag(RestCore.BackgroundStyle.dusk)
+                        Text(L("安静纯色")).tag(RestCore.BackgroundStyle.plain)
+                        if model.customImage != nil { Text(L("我的壁纸")).tag(RestCore.BackgroundStyle.custom) }
+                    }.labelsHidden().frame(width: 230)
                 }
                 HStack {
                     Button(L("选择本地图片…")) { model.chooseImage() }
@@ -371,40 +297,52 @@ struct SettingsView: View {
                 }
             }
             settingsGroup(L("紧急退出快捷键"), icon: "keyboard") {
-                Button(L("安全练习退出快捷键")) { model.showingWelcome = true }
                 HStack {
-                    ShortcutRecorder(model: model).frame(width: 220, height: 30)
+                    ShortcutRecorder(model: model).frame(width: 190, height: 30)
+                        .help(L("检查常用系统组合及当前全局占用；部分应用内部快捷键无法检测，建议选择少用组合。"))
                     Button(L("恢复默认")) { model.setEmergencyShortcut(.defaultShortcut) }
                     Spacer()
+                    Button(L("安全练习退出快捷键")) { model.showingWelcome = true }
                 }
-                Text(L("长按 %@ 5 秒退出本次休息，松开任一键取消。点击录入后按组合键，Esc 取消录入。", model.settings.emergencyShortcut.display))
-                    .font(.caption).foregroundStyle(theme.muted).fixedSize(horizontal: false, vertical: true)
+                Text(L("长按 %@ 5 秒，松开任一键取消。", model.settings.emergencyShortcut.display))
+                    .font(.system(size: 13)).foregroundStyle(theme.muted)
                 if let message = model.shortcutFeedback {
                     Label(message, systemImage: model.shortcutHasConflict ? "exclamationmark.triangle" : "checkmark.circle")
                         .font(.caption).foregroundStyle(model.shortcutHasConflict ? .orange : accent)
                         .fixedSize(horizontal: false, vertical: true)
                 }
-                Text(L("检查常用系统组合及当前全局占用；部分应用内部快捷键无法检测，建议选择少用组合。"))
-                    .font(.caption).foregroundStyle(theme.muted).fixedSize(horizontal: false, vertical: true)
             }
             settingsGroup(L("桌面与启动"), icon: "macwindow") {
-                Toggle(L("显示可拖动的悬浮倒计时"), isOn: model.binding(\.floatingClock))
-                Toggle(L("登录后自动启动"), isOn: Binding(get: { model.loginEnabled }, set: { model.setLogin($0) }))
+                HStack {
+                    Text(L("显示可拖动的悬浮倒计时"))
+                    Spacer()
+                    Toggle(L("显示可拖动的悬浮倒计时"), isOn: model.binding(\.floatingClock)).labelsHidden()
+                }
+                HStack {
+                    Text(L("登录后自动启动"))
+                    Spacer()
+                    Toggle(L("登录后自动启动"), isOn: Binding(get: { model.loginEnabled }, set: { model.setLogin($0) })).labelsHidden()
+                }
                     .disabled(model.isDemo)
                 if model.loginNeedsApproval {
                     Text(L("请在系统设置 → 通用 → 登录项中允许到点运行。"))
                         .font(.caption).foregroundStyle(.orange)
                 }
-                Text(L("关闭主窗口后仍会在菜单栏运行。锁屏与睡眠不累计使用，也不会唤醒电脑。"))
-                    .font(.caption).foregroundStyle(theme.muted).fixedSize(horizontal: false, vertical: true)
             }
-        }.disabled(model.resting)
+        }.toggleStyle(.switch).disabled(model.resting)
     }
     private func settingsGroup<Content: View>(_ title: String, icon: String, @ViewBuilder content: () -> Content) -> some View {
         VStack(alignment: .leading, spacing: 16) {
-            Label(title, systemImage: icon).font(.system(size: 15, weight: .semibold)).foregroundStyle(accent)
-            content()
-        }.padding(20).background(surface, in: RoundedRectangle(cornerRadius: 10))
+            HStack(spacing: 9) {
+                Image(systemName: icon).foregroundStyle(accent)
+                Text(title)
+            }.font(.system(size: 16, weight: .semibold)).padding(.leading, 4)
+            VStack(alignment: .leading, spacing: 18) {
+                content()
+            }.padding(20).frame(maxWidth: .infinity, alignment: .leading)
+                .background(surface.opacity(0.94), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(theme.ink.opacity(0.07)))
+        }
     }
 
 }
@@ -423,107 +361,95 @@ struct StatsView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 24) {
             HStack {
-                VStack(alignment: .leading, spacing: 6) {
-                    Text(L("把休息，也算进进步里。")).font(.system(size: 26, weight: .semibold))
-                    Text(L("过去 7 天 · 仅记录到点运行期间的数据")).foregroundStyle(theme.muted)
-                }
+                Text(L("近 7 天")).font(.system(size: 17, weight: .semibold))
+                    .help(L("过去 7 天 · 仅记录到点运行期间的数据"))
                 Spacer()
                 Button(L("导出 CSV")) { model.exportStats() }
             }
             HStack(spacing: 12) {
-                Metric(title: L("本周使用"), value: AppModel.duration(days.reduce(0) { $0 + $1.stats.usageSeconds }), icon: "desktopcomputer")
-                Metric(title: L("本周休息"), value: L("%@ 次", days.reduce(0) { $0 + $1.stats.breaksCompleted + $1.stats.naturalBreaks }), icon: "leaf")
-                Metric(title: L("本周番茄"), value: L("%@ 个", days.reduce(0) { $0 + $1.stats.pomodoros }), icon: "timer")
+                Metric(title: L("使用时长"), value: AppModel.duration(days.reduce(0) { $0 + $1.stats.usageSeconds }), icon: "desktopcomputer")
+                Metric(title: L("休息次数"), value: L("%@ 次", days.reduce(0) { $0 + $1.stats.breaksCompleted + $1.stats.naturalBreaks }), icon: "leaf.fill")
+                Metric(title: L("完成番茄"), value: L("%@ 个", days.reduce(0) { $0 + $1.stats.pomodoros }), icon: "timer")
             }
             VStack(alignment: .leading, spacing: 20) {
                 Text(L("每日使用时长（分钟）")).font(.headline)
                 Chart(days, id: \.date) { day in
                     BarMark(x: .value(L("日期"), day.date, unit: .day), y: .value(L("分钟"), day.stats.usageSeconds / 60))
-                        .foregroundStyle(accent.gradient).cornerRadius(4)
+                        .foregroundStyle(accent.gradient).cornerRadius(6)
                 }.chartXAxis { AxisMarks(values: .stride(by: .day)) { _ in AxisValueLabel(format: .dateTime.day()) } }
                     .chartYScale(domain: 0...max(60, (days.map { $0.stats.usageSeconds / 60 }.max() ?? 0) * 1.1))
                     .frame(height: 200)
                     .overlay {
                         if days.allSatisfy({ $0.stats.usageSeconds == 0 }) {
-                            Text(L("开始使用后，这里会记录你的节奏。"))
+                            Text(L("暂无使用记录"))
                                 .font(.caption).foregroundStyle(theme.muted)
                         }
                     }
             }.padding(20).background(surface, in: RoundedRectangle(cornerRadius: 12))
             VStack(spacing: 0) {
-                HStack { Text(L("日期")); Spacer(); Text(L("使用 / 完成休息 / 自然休息 / 紧急退出")) }
-                    .font(.caption).foregroundStyle(theme.muted).padding(.bottom, 12)
+                row([L("日期"), L("使用时长"), L("完成休息"), L("自然休息"), L("紧急退出")])
+                    .font(.system(size: 13, weight: .medium)).foregroundStyle(theme.muted)
                 ForEach(days.reversed(), id: \.date) { day in
                     Divider()
-                    HStack {
-                        Text(day.date.formatted(.dateTime.month().day().locale(L10n.locale)))
-                        Spacer()
-                        Text("\(AppModel.duration(day.stats.usageSeconds))  /  \(day.stats.breaksCompleted)  /  \(day.stats.naturalBreaks)  /  \(day.stats.emergencyExits)")
-                            .monospacedDigit().foregroundStyle(theme.muted)
-                    }.padding(.vertical, 12)
+                    row([day.date.formatted(.dateTime.month().day().locale(L10n.locale)),
+                         AppModel.duration(day.stats.usageSeconds), String(day.stats.breaksCompleted),
+                         String(day.stats.naturalBreaks), String(day.stats.emergencyExits)])
                 }
-            }
-            info(L("使用时间按电脑活动估算，空闲满 2 分钟后回扣。休息完成数包含仅提醒模式的计时完成，不证明已离开屏幕。自然休息另行记录。"), icon: "info.circle")
+            }.padding(.horizontal, 20).background(surface, in: RoundedRectangle(cornerRadius: 16))
+                .help(L("完成休息包含仅提醒模式的计时。自然休息单独统计。"))
         }
+    }
+
+    private func row(_ values: [String]) -> some View {
+        HStack(spacing: 8) {
+            ForEach(values.indices, id: \.self) { i in
+                Text(values[i]).monospacedDigit().frame(maxWidth: .infinity, alignment: i == 0 ? .leading : .trailing)
+            }
+        }.padding(.vertical, 14)
     }
 }
 
 struct AboutView: View {
     @ObservedObject var model: AppModel
     private var theme: AppTheme { model.settings.theme }
-    private var accent: Color { theme.accent }
-    private var surface: Color { theme.surface }
     var body: some View {
-        VStack(alignment: .leading, spacing: 24) {
+        VStack(spacing: 16) {
             Image(nsImage: NSImage(named: NSImage.applicationIconName) ?? ClosedEyesGeometry.menuImage())
-                .resizable().frame(width: 80, height: 80).accessibilityLabel(L("到点 · 闭目图标"))
-            Text(L("到点")).font(.largeTitle.weight(.semibold))
-            Text(L("%@ · 本地预览版", Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.16")).foregroundStyle(theme.muted)
-            Text(L("一个安静的 Mac 休息伙伴。自动估算使用时间，在该停一停的时候，为你留出一点空间。"))
-                .font(.title3).fixedSize(horizontal: false, vertical: true)
-            Divider()
-            info(L("完全本地运行。没有账号、广告、遥测或网络请求；不读取屏幕内容，也不保存键盘输入。"), icon: "lock.shield")
-            info(L("强制休息是自律辅助，不是系统安全锁。它限制日常应用切换，无法防止系统强制退出或重启。"), icon: "keyboard")
-            info(L("长按 %@ 5 秒可紧急退出，可在偏好设置自定义。松开任意按键会取消；本轮休息记为未完成。", model.settings.emergencyShortcut.display), icon: "escape")
-            Text(L("快捷键：⌘, 偏好设置 · ⌘1 概览 · ⌘2 统计 · ⌘W 关闭窗口"))
-                .font(.caption).foregroundStyle(theme.muted)
+                .resizable().frame(width: 108, height: 108).accessibilityLabel(L("到点 · 闭目图标"))
+            Text(L("到点")).font(.system(size: 32, weight: .bold))
+            Text(L("%@ · 本地预览版", Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.17"))
+                .foregroundStyle(theme.muted)
+            VStack(alignment: .leading, spacing: 18) {
+                Label(L("仅存本机 · 无需联网"), systemImage: "lock.shield")
+                    .help(L("完全本地运行。没有账号、广告、遥测或网络请求；不读取屏幕内容，也不保存键盘输入。"))
+                Divider()
+                Label(L("长按 %@ 5 秒，松开任一键取消。", model.settings.emergencyShortcut.display), systemImage: "escape")
+                    .help(L("强制休息是自律辅助，不是系统安全锁。它限制日常应用切换，无法防止系统强制退出或重启。"))
+            }.padding(22).frame(maxWidth: 450).background(theme.surface, in: RoundedRectangle(cornerRadius: 18))
+                .padding(.vertical, 16)
             Button(L("打开本地数据文件夹")) {
                 try? FileManager.default.createDirectory(at: model.dataDirectory, withIntermediateDirectories: true)
                 NSWorkspace.shared.open(model.dataDirectory)
             }
-            Text("MIT License · Copyright © 2026 RestPanel contributors")
-                .font(.caption).foregroundStyle(theme.muted)
-        }
+            Text("MIT License · © 2026 RestPanel contributors").font(.system(size: 12)).foregroundStyle(theme.muted)
+        }.frame(maxWidth: .infinity).padding(.top, 36)
     }
 }
 
 struct Metric: View {
     @Environment(\.appTheme) private var theme
-    private var surface: Color { theme.surface }
     let title: String
     let value: String
     let icon: String
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Label(title, systemImage: icon).font(.system(size: 11)).foregroundStyle(theme.muted)
-            Text(value).font(.system(size: 22, weight: .medium)).lineLimit(1).minimumScaleFactor(0.7)
-        }.frame(maxWidth: .infinity, alignment: .leading).padding(16).background(surface, in: RoundedRectangle(cornerRadius: 10))
-    }
-}
-
-func info(_ message: String, icon: String) -> some View {
-    InfoLabel(message: message, icon: icon)
-}
-
-private struct InfoLabel: View {
-    @Environment(\.appTheme) private var theme
-    let message: String
-    let icon: String
-    var body: some View {
-    HStack(alignment: .top, spacing: 10) {
-        Image(systemName: icon).foregroundStyle(theme.accent)
-        Text(message).foregroundStyle(theme.muted).fixedSize(horizontal: false, vertical: true)
-    }.font(.system(size: 12))
+        VStack(alignment: .leading, spacing: 14) {
+            HStack(spacing: 8) {
+                Image(systemName: icon).foregroundStyle(icon == "timer" ? theme.spectrum[0] : icon == "leaf.fill" ? theme.secondaryAccent : theme.accent)
+                Text(title).foregroundStyle(theme.muted)
+            }.font(.system(size: 14, weight: .medium))
+            Text(value).font(.system(size: 27, weight: .semibold, design: .rounded)).lineLimit(1).minimumScaleFactor(0.63)
+        }.frame(maxWidth: .infinity, alignment: .leading).padding(18)
+            .background(theme.surface, in: RoundedRectangle(cornerRadius: 16))
     }
 }
 
@@ -564,7 +490,6 @@ struct BreakView: View {
     @ObservedObject var model: AppModel
     private var theme: AppTheme { model.settings.theme }
     private var accent: Color { theme.accent }
-    private var surface: Color { theme.surface }
     private var restInk: Color { model.settings.background == .theme ? theme.ink : .white }
     var preview = false
     var closePreview: (() -> Void)?
@@ -575,38 +500,42 @@ struct BreakView: View {
             } else {
                 RestBackground(style: model.settings.background, image: model.customImage)
             }
-            VStack(spacing: 24) {
-                HStack {
-                    HStack(spacing: 8) {
-                        ClosedEyesMark().fill(accent).frame(width: 24, height: 14).accessibilityHidden(true)
-                        Text(L("到点"))
-                    }.font(.system(size: 15, weight: .medium))
+            GeometryReader { proxy in
+                let scale = min(1.5, min(proxy.size.width / 850, proxy.size.height / 610))
+                VStack(spacing: 0) {
+                    HStack {
+                        if model.engine.rest?.longRest == true { Text(L("长休息")) }
+                        Spacer()
+                        if preview {
+                            Button(L("关闭预览")) { closePreview?() }.buttonStyle(.bordered).controlSize(.large)
+                        }
+                    }.frame(height: 40)
                     Spacer()
-                    if preview {
-                        Button(L("关闭预览")) { closePreview?() }.buttonStyle(.bordered)
-                    } else { Text(model.engine.rest?.longRest == true ? L("长休息") : L("给自己一点时间")).font(.caption) }
-                }.foregroundStyle(restInk.opacity(0.85))
-                Spacer()
-                Image(systemName: "leaf").font(.system(size: 34, weight: .ultraLight)).foregroundStyle(accent)
-                Text(L("现在，让眼睛歇一会。")).font(.system(size: 34, weight: .light))
-                Text(L("看看远处，放松肩膀，喝一口水。"))
-                    .font(.system(size: 15)).foregroundStyle(restInk.opacity(0.85))
-                Text(preview ? AppModel.time(model.engine.currentRestSeconds) : model.remainingText)
-                    .font(.system(size: 86, weight: theme.clockWeight, design: theme.clockDesign)).monospacedDigit().padding(.vertical, 8)
-                Text(preview ? L("画面预览 · 不会限制你的操作") : L("倒计时结束后，自动回到工作"))
-                    .font(.system(size: 12)).foregroundStyle(restInk.opacity(0.8))
-                if let banner = model.banner, model.resting { Text(banner).font(.callout).foregroundStyle(accent) }
-                if !preview && !model.strict { Button(L("跳过本次休息")) { model.skip() }.buttonStyle(.bordered) }
-                Spacer()
-                VStack(spacing: 8) {
-                    if model.emergencyProgress > 0 && !preview {
-                        ProgressView(value: model.emergencyProgress).tint(accent).frame(width: 200)
-                        Text(L("继续按住 · %@ 秒后紧急退出", max(0, Int(ceil(5 * (1 - model.emergencyProgress))))))
-                    } else {
-                        Text(L("紧急情况：长按 %@ 5 秒退出", model.settings.emergencyShortcut.display))
+                    ClosedEyesMark().fill(restInk).frame(width: 62 * scale, height: 20 * scale)
+                        .padding(.bottom, 24 * scale).accessibilityHidden(true)
+                    Text(L("让眼睛歇一会儿")).font(.system(size: 33 * scale, weight: .semibold))
+                    Text(L("看看远处，放松肩膀，喝一口水。")).font(.system(size: max(15, 17 * scale)))
+                        .foregroundStyle(restInk.opacity(0.76)).padding(.top, 12 * scale)
+                    Text(preview ? AppModel.time(model.engine.currentRestSeconds) : model.remainingText)
+                        .font(.system(size: 105 * scale, weight: .regular, design: theme.clockDesign))
+                        .monospacedDigit().padding(.vertical, 22 * scale)
+                    if let banner = model.banner, model.resting { Text(banner).font(.callout) }
+                    if !preview && !model.strict {
+                        Button(L("跳过本次休息")) { model.skip() }.buttonStyle(.bordered).controlSize(.large)
                     }
-                }.font(.system(size: 11)).foregroundStyle(restInk.opacity(0.8)).frame(height: 36)
-            }.padding(40)
+                    Spacer()
+                    if model.strict || (preview && model.settings.reminderStyle == .strict) {
+                        VStack(spacing: 10) {
+                            if model.emergencyProgress > 0 && !preview {
+                                ProgressView(value: model.emergencyProgress).tint(restInk).frame(width: 220)
+                                Text(L("继续按住 · %@ 秒后紧急退出", max(0, Int(ceil(5 * (1 - model.emergencyProgress))))))
+                            } else {
+                                Text(L("紧急情况：长按 %@ 5 秒退出", model.settings.emergencyShortcut.display))
+                            }
+                        }.font(.system(size: 14, weight: .medium)).frame(minHeight: 42)
+                    }
+                }.padding(28).frame(width: proxy.size.width, height: proxy.size.height)
+            }
         }.foregroundStyle(restInk).preferredColorScheme(model.settings.background == .theme ? theme.scheme : .dark).tint(accent).environment(\.appTheme, theme)
     }
 }
@@ -615,14 +544,13 @@ struct FloatingClockView: View {
     @ObservedObject var model: AppModel
     private var theme: AppTheme { model.settings.theme }
     private var accent: Color { theme.accent }
-    private var surface: Color { theme.surface }
     var body: some View {
         HStack(spacing: 12) {
             HStack(spacing: 12) {
             Image(systemName: model.resting ? "leaf" : "timer").foregroundStyle(accent)
             VStack(alignment: .leading, spacing: 3) {
-                Text(model.remainingText).font(.system(size: 26, weight: theme.clockWeight, design: theme.clockDesign)).monospacedDigit()
-                Text(model.statusText).font(.system(size: 9)).foregroundStyle(theme.muted)
+                Text(model.remainingText).font(.system(size: 26, weight: theme.clockWeight, design: theme.clockDesign)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.7)
+                Text(model.statusText).font(.system(size: 11)).lineLimit(1).minimumScaleFactor(0.78).foregroundStyle(theme.muted)
             }
             }.frame(maxWidth: .infinity, alignment: .leading)
                 .frame(maxHeight: .infinity)

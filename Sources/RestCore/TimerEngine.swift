@@ -4,7 +4,10 @@ public enum WorkMode: String, Codable, CaseIterable { case interval, pomodoro }
 public enum TrackingMode: String, Codable, CaseIterable { case automatic, continuous }
 public enum ReminderStyle: String, Codable, CaseIterable { case strict, flexible, soundOnly }
 public enum BackgroundStyle: String, Codable, CaseIterable { case theme, forest, dusk, plain, custom }
-public enum AppTheme: String, Codable, CaseIterable { case surreal, blackTech, dopamine }
+public enum AppTheme: String, Codable, CaseIterable {
+    case dopamine, surreal, blackTech
+    public static let defaultTheme: Self = .dopamine
+}
 
 public struct Settings: Codable, Equatable {
     public var mode: WorkMode = .interval
@@ -26,9 +29,9 @@ public struct Settings: Codable, Equatable {
     }
     public var background: BackgroundStyle = .theme
     // Optional storage lets snapshots from older versions decode without losing their data.
-    public var themeChoice: String? = AppTheme.surreal.rawValue
+    public var themeChoice: String? = AppTheme.defaultTheme.rawValue
     public var theme: AppTheme {
-        get { themeChoice.flatMap(AppTheme.init(rawValue:)) ?? .surreal }
+        get { themeChoice.flatMap(AppTheme.init(rawValue:)) ?? .defaultTheme }
         set { themeChoice = newValue.rawValue }
     }
     public var hasStarted = false
@@ -38,7 +41,7 @@ public struct Settings: Codable, Equatable {
         if emergencyShortcut.validationMessage != nil { shortcutChoice = nil }
         if themeChoice == nil {
             if background != .custom { background = .theme }
-            theme = .surreal
+            theme = .defaultTheme
         }
         func bound(_ x: Double, _ lo: Double, _ hi: Double, _ fallback: Double) -> Double {
             x.isFinite ? min(hi, max(lo, x)) : fallback

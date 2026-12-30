@@ -24,8 +24,6 @@ struct NotificationSettingsView: View {
                 Button(L("系统通知设置")) { model.openNotificationSettings() }
                 Button(L("测试提醒")) { model.testReminder() }
             }.disabled(model.isDemo)
-            Text(L("专注模式或系统通知设置可能隐藏通知；测试提醒不会修改倒计时。"))
-                .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             if let message = model.notificationFeedback {
                 Text(message).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             }
@@ -42,26 +40,25 @@ struct WelcomeView: View {
         VStack(alignment: .leading, spacing: 20) {
             HStack {
                 ClosedEyesMark().fill(model.settings.theme.accent).frame(width: 48, height: 24)
-                Text(L("先体验，再开始")).font(.title2.weight(.semibold))
+                Text(L("选择休息方式")).font(.title2.weight(.semibold))
             }
-            Text(L("选择适合你的休息方式。这里只是普通窗口，随时可以关闭，不会限制电脑或写入统计。"))
-                .foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             Picker(L("休息方式"), selection: $style) {
                 Text(L("强制休息")).tag(ReminderStyle.strict)
                 Text(L("可跳过休息")).tag(ReminderStyle.flexible)
                 Text(L("仅提醒")).tag(ReminderStyle.soundOnly)
-            }.pickerStyle(.segmented)
-            Text(style == .strict ? L("到点全屏休息，完成后恢复。请选择下方练习按钮，试一次紧急退出。") :
+            }.pickerStyle(.segmented).labelsHidden().controlSize(.large)
+            Text(style == .strict ? L("到点后将全屏休息。先练习紧急退出，练习时不会锁屏。") :
                  style == .flexible ? L("到点显示休息画面，可以跳过本次休息。") : L("到点发出提醒，在后台完成休息倒计时，桌面可继续使用。"))
                 .fixedSize(horizontal: false, vertical: true)
-            VStack(alignment: .leading, spacing: 10) {
-                Text(L("长按 %@ 5 秒，松开任一键取消。", model.settings.emergencyShortcut.display)).font(.headline)
-                HoldPracticeControl(shortcut: model.settings.emergencyShortcut, progress: $progress, completed: $practiced)
-                    .frame(height: 36)
-                ProgressView(value: progress)
-                Text(practiced ? L("练习完成。你已掌握退出方式。") : L("点击练习按钮后按住组合键；这里只验证按键，不会启动强制休息。"))
-                    .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-            }.padding(16).background(.quaternary, in: RoundedRectangle(cornerRadius: 12))
+            if style == .strict || model.started {
+                VStack(alignment: .leading, spacing: 10) {
+                    Text(L("长按 %@ 5 秒，松开任一键取消。", model.settings.emergencyShortcut.display)).font(.headline)
+                    HoldPracticeControl(shortcut: model.settings.emergencyShortcut, progress: $progress, completed: $practiced)
+                        .frame(height: 36)
+                    ProgressView(value: progress)
+                    if practiced { Label(L("练习完成"), systemImage: "checkmark.circle.fill") }
+                }.padding(20).background(model.settings.theme.surface, in: RoundedRectangle(cornerRadius: 16))
+            }
             HStack {
                 Button(L("稍后再说")) { model.showingWelcome = false }.keyboardShortcut(.cancelAction)
                 Spacer()
@@ -69,7 +66,7 @@ struct WelcomeView: View {
                     .buttonStyle(.borderedProminent)
                     .disabled(style == .strict && !practiced)
             }
-        }.padding(28).frame(width: 560).fixedSize(horizontal: false, vertical: true)
+        }.padding(32).frame(width: 560).fixedSize(horizontal: false, vertical: true)
             .background(model.settings.theme.sidebar).foregroundStyle(model.settings.theme.ink)
             .preferredColorScheme(model.settings.theme.scheme).tint(model.settings.theme.accent)
             .onAppear { style = model.settings.reminderStyle }

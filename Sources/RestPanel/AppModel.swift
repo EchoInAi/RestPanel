@@ -140,7 +140,9 @@ final class AppModel: ObservableObject {
         let restart = s.changesCurrentCycle(from: settings)
         if engine.updateSettings(s, at: Date()) {
             persist(); onUpdate?()
-            feedback(restart ? (engine.paused ? L("已保存 · 新时长已就绪，仍保持暂停") : L("已保存 · 已按新时长重新计时")) : L("已保存 · 工作倒计时保持不变"))
+            if restart {
+                feedback(engine.paused ? L("已保存 · 新时长已就绪，仍保持暂停") : L("已保存 · 已按新时长重新计时"))
+            }
         }
     }
     func restart() {
@@ -289,15 +291,15 @@ final class AppModel: ObservableObject {
             case .warning:
                 notify(L("准备休息"), L("约 %@ 秒后进入休息，请保存当前工作。", Int(ceil(engine.workRemaining))))
             case .breakStarted:
-                if reminderRest { notify(L("该休息了"), L("休息计时已开始，不会遮挡桌面。放下屏幕，看看远处，也可以喝一杯水。")) }
+                if reminderRest { notify(L("该休息了"), L("看看远处，放松肩膀，喝一口水。")) }
                 else {
                     if settings.soundEnabled { NSSound(named: "Glass")?.play() }
                     banner = nil
                 }
             case .breakFinished:
-                if settings.reminderStyle == .soundOnly { notify(L("休息计时结束"), L("开始新的一轮。计时完成不代表已离开屏幕。")) }
-                else { banner = L("休息完成，开始新的一轮。") }
-            case .naturalBreak: banner = L("已将离开电脑的时间计为一次自然休息。")
+                if settings.reminderStyle == .soundOnly { notify(L("休息计时结束"), L("休息完成，开始新的一轮。")) }
+                else { banner = nil }
+            case .naturalBreak: banner = nil
             case .emergencyExit: banner = L("已紧急退出，本轮休息未计为完成。")
             }
         }

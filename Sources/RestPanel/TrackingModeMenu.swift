@@ -11,7 +11,7 @@ struct TrackingModeMenu: NSViewRepresentable {
     func makeNSView(context: Context) -> NSPopUpButton {
         let button = NSPopUpButton(frame: .zero, pullsDown: true)
         button.isBordered = false
-        button.font = .systemFont(ofSize: 11)
+        button.font = .systemFont(ofSize: 13)
         button.imagePosition = .imageLeading
         button.setContentHuggingPriority(.required, for: .horizontal)
         return button
@@ -32,7 +32,7 @@ struct TrackingModeMenu: NSViewRepresentable {
         menu.autoenablesItems = false
         let heading = NSMenuItem(title: title, action: nil, keyEquivalent: "")
         heading.image = NSImage(systemSymbolName: snapshot.tracking == .automatic ? "desktopcomputer" : "play.rectangle", accessibilityDescription: nil)
-        heading.attributedTitle = NSAttributedString(string: title, attributes: [.foregroundColor: NSColor(snapshot.theme.muted), .font: NSFont.systemFont(ofSize: 11)])
+        heading.attributedTitle = NSAttributedString(string: title, attributes: [.foregroundColor: NSColor(snapshot.theme.ink), .font: NSFont.systemFont(ofSize: 13)])
         menu.addItem(heading)
         menu.addItem(section(L("计时方式")))
         for (mode, label) in [(TrackingMode.automatic, L("自动监测")), (.continuous, L("学习 / 视频"))] {

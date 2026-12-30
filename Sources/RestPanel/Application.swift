@@ -112,17 +112,26 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
     func showMain() {
         guard !model.blockingRest else { return }
         if mainWindow == nil {
-            let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 960, height: 760),
+            let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1000, height: 742),
                                   styleMask: [.titled, .closable, .miniaturizable, .resizable], backing: .buffered, defer: false)
             window.title = L("到点")
+            window.titleVisibility = .hidden
+            window.styleMask.insert(.fullSizeContentView)
+            window.titlebarSeparatorStyle = .none
             window.titlebarAppearsTransparent = true
             window.backgroundColor = .windowBackgroundColor
-            window.appearance = NSAppearance(named: .darkAqua)
+            window.appearance = NSAppearance(named: model.settings.theme == .dopamine ? .aqua : .darkAqua)
             window.contentView = NSHostingView(rootView: RootView(model: model))
             window.minSize = NSSize(width: 860, height: 660)
             window.isReleasedWhenClosed = false
             window.center()
-            window.setFrameAutosaveName("RestPanelMain")
+            if model.isDemo {
+                if ProcessInfo.processInfo.environment["RESTPANEL_COMPACT_PREVIEW"] == "1" {
+                    window.setContentSize(NSSize(width: 860, height: 660))
+                }
+            } else {
+                window.setFrameAutosaveName("RestPanelMain")
+            }
             mainWindow = window
         }
         NSApp.activate(ignoringOtherApps: true)
@@ -134,6 +143,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
             let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1000, height: 650),
                                   styleMask: [.titled, .closable, .resizable], backing: .buffered, defer: false)
             window.title = L("休息画面预览 · 不会限制操作")
+            window.minSize = NSSize(width: 580, height: 490)
             window.isReleasedWhenClosed = false
             window.contentView = NSHostingView(rootView: BreakView(model: model, preview: true, closePreview: { [weak self] in self?.previewWindow?.close() }))
             window.center(); previewWindow = window
@@ -141,6 +151,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
         previewWindow?.makeKeyAndOrderFront(nil)
     }
     private func refresh() {
+        let appearance: NSAppearance.Name = model.settings.theme == .dopamine ? .aqua : .darkAqua
+        if let window = mainWindow, window.appearance?.name != appearance {
+            window.appearance = NSAppearance(named: appearance)
+        }
         statusItem.button?.title = model.started ? "  \(model.remainingText)" : L("  到点")
         statusItem.button?.image = brandImage
         statusItem.button?.imagePosition = .imageLeading
@@ -185,7 +199,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
         guard let directory = ProcessInfo.processInfo.environment["RESTPANEL_SMOKE_DIR"] else { return }
         let path = URL(fileURLWithPath: directory, isDirectory: true)
         func shot(_ name: String) -> String {
-            let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.16"
+            let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.17"
             return "\(name)-codex-\(TimerEngine.dayKey(Date()))-v\(version).png"
         }
         try? FileManager.default.createDirectory(at: path, withIntermediateDirectories: true)
@@ -205,7 +219,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
             let host = NSHostingView(rootView: content)
             host.frame = NSRect(origin: .zero, size: host.fittingSize)
             let window = NSWindow(contentRect: host.frame, styleMask: [.borderless], backing: .buffered, defer: false)
-            window.appearance = NSAppearance(named: .darkAqua)
+            window.appearance = NSAppearance(named: model.settings.theme == .dopamine ? .aqua : .darkAqua)
             window.contentView = host
             window.orderFront(nil)
             host.layoutSubtreeIfNeeded()
@@ -243,8 +257,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
         }
         DispatchQueue.main.asyncAfter(deadline: .now() + 3) { [weak self] in
             capture(self?.mainWindow?.contentView, shot("statistics"))
+            self?.model.selectedPage = "关于"
         }
         DispatchQueue.main.asyncAfter(deadline: .now() + 4) { [weak self] in
+            capture(self?.mainWindow?.contentView, shot("about"))
             self?.model.prepareReminderPreview()
             self?.model.selectedPage = "概览"
         }
@@ -253,7 +269,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
             capture(self.mainWindow?.contentView, shot("reminder-break"))
             capturePanel(WelcomeView(model: self.model), name: shot("welcome"))
             let idle = CGEventSource.secondsSinceLastEventType(.combinedSessionState, eventType: CGEventType(rawValue: UInt32.max)!)
-            print("RestPanel UI smoke completed: 10 views; language=\(L10n.language); blockingRest=\(self.model.blockingRest); screens=\(NSScreen.screens.count); inputIdleReadable=\(idle.isFinite && idle >= 0)")
+            print("RestPanel UI smoke completed: 11 views; language=\(L10n.language); blockingRest=\(self.model.blockingRest); screens=\(NSScreen.screens.count); inputIdleReadable=\(idle.isFinite && idle >= 0)")
         }
     }
 }

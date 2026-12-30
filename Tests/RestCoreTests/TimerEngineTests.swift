@@ -232,6 +232,16 @@ final class TimerEngineTests: XCTestCase {
         let saved = String(data: try JSONEncoder().encode(migrated), encoding: .utf8)!
         XCTAssertFalse(saved.contains("water"))
     }
+    func testDefaultThemeIsDopamineAndSavedChoiceWins() throws {
+        XCTAssertEqual(Settings().theme, .dopamine)
+        XCTAssertEqual(TimerEngine().settings.theme, .dopamine)
+        var existing = Settings()
+        existing.theme = .surreal
+        let snapshot = try JSONEncoder().encode(TimerEngine(settings: existing))
+        var restored = try JSONDecoder().decode(TimerEngine.self, from: snapshot)
+        _ = restored.resume(at: base)
+        XCTAssertEqual(restored.settings.theme, .surreal)
+    }
     func testThemeSwitchPreservesClockAndRoundTrips() throws {
         var e = make()
         advance(&e, from: 0, seconds: 100)
@@ -262,7 +272,7 @@ final class TimerEngineTests: XCTestCase {
             json["settings"] = settings
             var restored = try JSONDecoder().decode(TimerEngine.self, from: JSONSerialization.data(withJSONObject: json))
             _ = restored.resume(at: base.addingTimeInterval(100))
-            XCTAssertEqual(restored.settings.theme, .surreal)
+            XCTAssertEqual(restored.settings.theme, .dopamine)
             XCTAssertEqual(restored.settings.background, background == .custom ? .custom : .theme)
             XCTAssertEqual(restored.settings.workMinutes, 47)
             XCTAssertEqual(restored.workElapsed, 100)
@@ -272,13 +282,13 @@ final class TimerEngineTests: XCTestCase {
     func testUnknownThemeFallsBackAndStrictBreakRejectsSwitch() {
         var settings = Settings()
         settings.themeChoice = "future-theme"
-        XCTAssertEqual(settings.theme, .surreal)
+        XCTAssertEqual(settings.theme, .dopamine)
         var e = make { $0.workMinutes = 1 }
         advance(&e, from: 0, seconds: 60)
         settings = e.settings
-        settings.theme = .dopamine
+        settings.theme = .blackTech
         XCTAssertFalse(e.updateSettings(settings))
-        XCTAssertEqual(e.settings.theme, .surreal)
+        XCTAssertEqual(e.settings.theme, .dopamine)
         XCTAssertNotNil(e.rest)
     }
     func testCustomEmergencyShortcutPersistsWithoutRestart() throws {
@@ -459,6 +469,7 @@ final class TimerEngineTests: XCTestCase {
             ("idle deadline deferral", suite.testIdleAtDeadlineWaitsAndWarnsOnReturn),
             ("shared emergency hold", suite.testEmergencyPracticeAndRealHoldShareReleaseRules),
             ("legacy water migration", suite.testLegacyWaterSettingsAreIgnored),
+            ("default and saved theme", suite.testDefaultThemeIsDopamineAndSavedChoiceWins),
             ("theme persistence and clock preservation", suite.testThemeSwitchPreservesClockAndRoundTrips),
             ("legacy theme and custom wallpaper migration", suite.testLegacyThemeMigrationPreservesCustomWallpaper),
             ("unknown theme and strict break guard", suite.testUnknownThemeFallsBackAndStrictBreakRejectsSwitch),
