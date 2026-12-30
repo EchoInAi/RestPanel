@@ -1,34 +1,88 @@
-# 到点 · RestPanel
+<p align="center">
+  <img src="resources/AppIcon.svg" alt="" width="84">
+</p>
+<h1 align="center">到点 · RestPanel</h1>
 
-[English](docs/英文说明-codex-2026-10-21-v1.0.md) · macOS 13+ · Apple Silicon / Intel · [v1.18](CHANGELOG.md) · [MIT](LICENSE)
+<p align="center">
+  常驻 Mac 菜单栏的休息提醒。默认每工作 <strong>30 分钟</strong>，休息 <strong>3 分钟</strong>，提前 1 分钟提醒你收尾。
+</p>
 
-到点在 Mac 菜单栏提醒你休息。默认每工作 **30 分钟**，休息 **3 分钟**，提前 1 分钟提醒你收尾。
+<p align="center">
+  <strong><a href="https://github.com/EchoInAi/RestPanel/releases/download/v1.18/RestPanel-v1.18-macOS-universal.zip">下载 v1.18 预览版 ↓</a></strong>
+  · <a href="https://github.com/EchoInAi/RestPanel/releases/tag/v1.18">发布说明与校验值</a>
+  · <a href="docs/英文说明-codex-2026-10-21-v1.0.md">English</a>
+</p>
 
-![多巴胺主题下的到点概览，显示休息倒计时和今日统计](docs/images/到点_中文概览_01.png)
+<p align="center">macOS 13 及以上 · Apple Silicon / Intel 通用 · 中文 / English · MIT</p>
 
-## 怎么用
+![双环主题下，左侧显示剩余分钟，右侧显示秒数](docs/images/到点_双环_04.png)
 
-- **日常办公**　自动监测会扣除连续 2 分钟以上的空闲时间。想分段专注，可以切换到番茄钟。
-- **阅读或看视频**　选择「学习 / 视频」，不用键鼠也能持续计时。
-- **开会或演示**　选「仅提醒」让桌面保持可用，或开启「暂勿打扰」推迟提醒。
+## 安装和第一次使用
 
-强制休息会覆盖所有屏幕。首次使用请先练习紧急退出，默认**按住 Control + Esc 5 秒**。
+1. [下载通用安装包](https://github.com/EchoInAi/RestPanel/releases/download/v1.18/RestPanel-v1.18-macOS-universal.zip)，解压后把 `到点.app` 拖入「应用程序」。两个芯片平台用同一个 ZIP，无需安装 Xcode。
+2. 打开「到点」，点 **开始自动监测**。第一次可以选「仅提醒」体验，休息时仍能操作电脑。
+3. 点 **按此方式开始**。关闭窗口后，菜单栏的闭眼图标旁会显示倒计时。单击回到主窗口，右键可以退出。
 
-到点无需联网或登录，不记录键入内容。设置和统计只保存在本机。
+> [!IMPORTANT]
+> v1.18 预览版使用临时签名，未经 Apple 公证。若 macOS 提示无法验证开发者，请先核对下载来源和发布页的 SHA-256。确认信任后，可参考 [Apple 的说明](https://support.apple.com/zh-cn/guide/mac-help/mh40616/mac)，在「系统设置 → 隐私与安全性」中查看「仍要打开」选项。若校验不符或系统提示恶意软件，请停止安装。
 
-## 主题与界面
+## 今天怎么用？
 
-默认使用多巴胺。点击调色板切换主题，当前计时会继续。
+| 场景 | 在「概览」里这样选 | 到点会怎么做 |
+| --- | --- | --- |
+| 写代码、做设计，常起身接水 | 周期休息 + 自动监测 | 连续 2 分钟没操作键鼠，会扣掉这段空闲。离开够一次休息的时长，回来就开始新一轮。 |
+| 看课、读长文 | 学习 / 视频 | 不操作键鼠也继续计时。锁屏、睡眠或手动暂停期间不累计。 |
+| 想专心写完一段文字 | 番茄专注 | 先设时长，再点「开始专注」。默认专注 25 分钟、短休息 5 分钟，每 4 轮长休息 15 分钟。 |
+| 开会、投屏演示 | 月亮按钮 → 暂勿打扰 | 继续计时，推迟提醒。勿扰结束后，进入休息前会先提醒你收尾。 |
 
-| 深海蓝 | 纸白 |
+**切换模式会保留进度。** 比如周期休息还剩 12 分钟时，你切去做一个番茄。切回来，周期休息从剩余的 12 分钟接着走。之前手动暂停过，就仍然暂停。回到未完成的番茄，点「继续专注」即可。只有当前模式在计时。
+
+点击倒计时旁的时长可以修改参数。改动本轮时长会从头计时，今天的统计会保留。
+
+## 休息时，桌面会发生什么？
+
+点概览右上角的「自动监测」或「学习 / 视频」，打开「休息方式」。计时方式和休息方式可以自由搭配。
+
+- **仅提醒**　后台倒计时，桌面照常可用。
+- **可跳过休息**　显示休息画面，有急事时可以跳过。
+- **强制休息**　休息画面覆盖所有显示器。首次选择时，需要在普通窗口里练习一次紧急退出。
+
+**紧急退出请同时按住 <kbd>Control</kbd> + <kbd>Esc</kbd> 5 秒**，中途松开会取消。可以在「偏好设置 → 紧急退出快捷键」更换组合并重新练习。
+
+| 默认的「多巴胺」 | 休息画面 |
 | :---: | :---: |
-| ![深海蓝主题的环形倒计时](docs/images/到点_深海蓝_04.png) | ![纸白主题的倒计时与统计文件夹](docs/images/到点_纸白_05.png) |
+| ![多巴胺主题的概览和今日统计](docs/images/到点_中文概览_01.png) | ![休息时的倒计时和退出提示](docs/images/到点_休息画面_02.png) |
 
-[偏好设置](docs/images/到点_偏好设置_06.png) · [休息画面](docs/images/到点_休息画面_02.png)
+用右上角的调色板切换「多巴胺」和「双环」，计时不受影响。在[偏好设置](docs/images/到点_偏好设置_06.png)里还能更换休息背景、打开悬浮倒计时或设置登录后自动启动。
 
-## 从源码安装
+## 常见问题
 
-需要 Swift 5.9+ 和 Xcode 或 Apple 命令行工具。当前构建使用临时签名，尚未通过 Apple 公证。
+<details>
+<summary><strong>为什么没看到系统通知？</strong></summary>
+
+在「偏好设置 → 通知状态」点「测试提醒」，这不会触发休息或改变计时。检查 macOS 是否允许到点发送通知，以及系统专注模式有没有隐藏通知。关闭系统通知后仍有应用内提示。
+
+</details>
+
+<details>
+<summary><strong>使用时间怎么算？会记录我输入的内容吗？</strong></summary>
+
+自动监测只查询距离上次输入过去了多久。到点不记录键入内容，不读取屏幕画面，无需联网或登录。设置、计时进度、统计和自选壁纸保存在本机的 `~/Library/Application Support/RestPanel/`。
+
+「使用统计」展示近 7 天的数据，可导出 CSV。自然离开和完成休息分开记录。「仅提醒」的倒计时结束也算完成一次休息，无法据此判断你是否离开了屏幕。
+
+</details>
+
+<details>
+<summary><strong>如何从旧版本升级？</strong></summary>
+
+等本轮休息结束，从菜单栏退出到点，再将新版本拖到「应用程序」并选择替换。设置和统计保留。原来使用深海蓝或纸白的用户会切换到双环，自选壁纸保持不变。
+
+</details>
+
+## 从源码构建
+
+需要 Swift 5.9 或更新版本，以及 Xcode 或 Apple 命令行工具。项目使用 SwiftUI 和 AppKit，没有第三方 Swift 包依赖。
 
 ```bash
 git clone https://github.com/EchoInAi/RestPanel.git
@@ -37,6 +91,6 @@ bash scripts/build-app.sh
 open dist
 ```
 
-解压 ZIP，把 `到点.app` 拖到「应用程序」。打开后点击「开始自动监测」，选择休息方式。
+构建通用包可改用 `bash scripts/build-app.sh --universal`。测试和安装脚本见[参与开发](CONTRIBUTING.md)。
 
-[更新记录](CHANGELOG.md) · [参与开发](CONTRIBUTING.md) · [反馈问题](https://github.com/EchoInAi/RestPanel/issues)
+[更新记录](CHANGELOG.md) · [报告问题](https://github.com/EchoInAi/RestPanel/issues) · [MIT 许可](LICENSE)
