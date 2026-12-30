@@ -1,0 +1,16 @@
+.build/
+dist/
+/00_到点/
+/design/
+.DS_Store
+.swiftpm/
+*.xcuserstate
+xcuserdata/
+.env
+.env.*
+*.p12
+*.p8
+*.keychain*
+local-data/
+state.json
+wallpaper.jpg
