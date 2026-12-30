@@ -3,29 +3,70 @@ name: Build and test macOS
 on:
   push:
     branches: [main]
+    paths-ignore:
+      - '*.md'
+      - 'docs/**'
+      - LICENSE
   pull_request:
+    paths-ignore:
+      - '*.md'
+      - 'docs/**'
+      - LICENSE
   workflow_dispatch:
+    inputs:
+      target:
+        description: macOS runner (full runs the three compatibility checks)
+        type: choice
+        default: macos-15-intel
+        options:
+          - macos-15-intel
+          - macos-26-intel
+          - macos-15
+          - macos-26
+          - full
 
 permissions:
   contents: read
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}-${{ inputs.target || 'auto' }}
+  cancel-in-progress: true
+
 jobs:
+  checks:
+    name: Timer rules and translations
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Run standalone timer tests
+        run: bash scripts/test-core.sh
+      - name: Check Chinese and English strings
+        run: python3 scripts/check-localization.py
+
   macos:
+    needs: checks
     timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
-        runner: [macos-15-intel, macos-15, macos-26]
+        # One Mac builds both architectures. Keep the original matrix for manual checks.
+        runner: >-
+          ${{ fromJSON(
+            inputs.target == 'full' && '["macos-15-intel", "macos-15", "macos-26"]' ||
+            format('["{0}"]', inputs.target || 'macos-15-intel')
+          ) }}
     runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
-      - name: Test deterministic timer rules
+      - name: Run XCTest on macOS
         run: bash scripts/swift-local.sh test
-      - name: Check Chinese and English strings
-        run: python3 scripts/check-localization.py
 
       - name: Build Apple Silicon and Intel app
         run: bash scripts/build-app.sh --universal
