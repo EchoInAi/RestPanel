@@ -33,9 +33,9 @@ struct NotificationSettingsView: View {
 
 struct WelcomeView: View {
     @ObservedObject var model: AppModel
-    @State private var style: ReminderStyle = .strict
-    @State private var progress = 0.0
-    @State private var practiced = false
+    @ViewState private var style: ReminderStyle = .strict
+    @ViewState private var progress = 0.0
+    @ViewState private var practiced = false
     var body: some View {
         VStack(alignment: .leading, spacing: 20) {
             HStack {
