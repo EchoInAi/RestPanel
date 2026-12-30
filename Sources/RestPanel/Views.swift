@@ -180,6 +180,57 @@ private struct SidebarNavigationStyle: ButtonStyle {
     }
 }
 
+private enum FieldSize {
+    static let height: CGFloat = 42
+    static let settingsWidth: CGFloat = 260
+}
+
+private struct FieldBackground: ViewModifier {
+    @Environment(\.appTheme) private var theme
+    var focused = false
+    var invalid = false
+    func body(content: Content) -> some View {
+        let shape = RoundedRectangle(cornerRadius: theme == .paper ? 9 : 12, style: .continuous)
+        content
+            .font(.system(size: 15, weight: .medium))
+            .frame(height: FieldSize.height)
+            .background(theme.ink.opacity(theme == .midnight ? 0.065 : 0.032), in: shape)
+            .overlay(shape.strokeBorder(invalid ? .orange : focused ? theme.accent : theme.ink.opacity(0.14),
+                                        lineWidth: focused || invalid ? 1.6 : 1).allowsHitTesting(false))
+            .contentShape(shape)
+    }
+}
+
+private struct SettingsChoice<Value: Hashable>: View {
+    @Environment(\.appTheme) private var theme
+    let title: String
+    @Binding var value: Value
+    let options: [(Value, String)]
+    var body: some View {
+        let selected = options.first { $0.0 == value }?.1 ?? title
+        HStack {
+            Text(title)
+            Spacer()
+            Menu {
+                Picker(title, selection: $value) {
+                    ForEach(options, id: \.0) { option in
+                        Text(option.1).tag(option.0)
+                    }
+                }.pickerStyle(.inline).labelsHidden()
+            } label: {
+                HStack(spacing: 10) {
+                    Text(selected).lineLimit(1).minimumScaleFactor(0.86)
+                    Spacer(minLength: 0)
+                    Image(systemName: "chevron.down").font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(theme.muted)
+                }.padding(.horizontal, 15).frame(width: FieldSize.settingsWidth)
+                    .modifier(FieldBackground())
+            }.menuStyle(.button).menuIndicator(.hidden).buttonStyle(.plain)
+                .accessibilityLabel(title).accessibilityValue(selected)
+        }
+    }
+}
+
 struct TimingPopover: View {
     @ObservedObject var model: AppModel
     private var theme: AppTheme { model.settings.theme }
@@ -187,7 +238,7 @@ struct TimingPopover: View {
     private var surface: Color { theme.surface }
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Text(L("调整时长")).font(.headline)
+            Text(L("调整时长")).font(.system(size: 18, weight: .semibold))
             HStack {
                 ForEach(model.settings.mode == .interval ? [30, 60] : [25, 50], id: \.self) { minutes in
                     Button(L("%@ 分钟", minutes)) {
@@ -202,12 +253,12 @@ struct TimingPopover: View {
                 TimeInput(title: L("专注"), value: model.binding(\.focusMinutes), range: 1...240)
                 TimeInput(title: L("短休息"), value: model.binding(\.shortRestMinutes), range: 1...60)
                 TimeInput(title: L("长休息"), value: model.binding(\.longRestMinutes), range: 1...120)
-                Stepper(L("每 %@ 个番茄长休息", model.settings.longRestEvery), value: model.binding(\.longRestEvery), in: 2...12)
+                Stepper(L("每 %@ 个番茄长休息", model.settings.longRestEvery), value: model.binding(\.longRestEvery), in: 2...12).frame(minHeight: FieldSize.height)
             }
             Divider()
             Text(model.settingsFeedback ?? L("修改时长会重新开始本轮计时。"))
                 .font(.caption).foregroundStyle(theme.muted).fixedSize(horizontal: false, vertical: true)
-        }.padding(20).background(surface).frame(width: 290).disabled(model.resting).preferredColorScheme(theme.scheme).foregroundStyle(theme.ink).tint(accent).environment(\.appTheme, theme)
+        }.font(.system(size: 15)).controlSize(.large).padding(22).background(surface).frame(width: 352).disabled(model.resting).preferredColorScheme(theme.scheme).foregroundStyle(theme.ink).tint(accent).environment(\.appTheme, theme)
     }
 }
 
@@ -217,13 +268,14 @@ struct DNDPopover: View {
     private var accent: Color { theme.accent }
     private var surface: Color { theme.surface }
     @State private var draft = "30"
+    @FocusState private var focused: Bool
     private var minutes: Double? {
         guard let value = Int(draft.trimmingCharacters(in: .whitespaces)), (1...480).contains(value) else { return nil }
         return Double(value)
     }
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Text(L("暂勿打扰")).font(.headline)
+            Text(L("暂勿打扰")).font(.system(size: 18, weight: .semibold))
             Text(L("暂停提醒，继续计时。"))
                 .font(.caption).foregroundStyle(theme.muted).fixedSize(horizontal: false, vertical: true)
             HStack {
@@ -232,7 +284,10 @@ struct DNDPopover: View {
             }
             HStack {
                 Text(L("自定义"))
-                TextField(L("分钟"), text: $draft).textFieldStyle(.roundedBorder).frame(width: 60)
+                TextField(L("分钟"), text: $draft).textFieldStyle(.plain).focused($focused)
+                    .multilineTextAlignment(.center).monospacedDigit().frame(width: 84)
+                    .modifier(FieldBackground(focused: focused, invalid: minutes == nil))
+                    .onTapGesture { focused = true }
                     .onSubmit { if let minutes { model.dnd(minutes) } }
                 Text(L("分钟")).foregroundStyle(theme.muted)
                 Spacer()
@@ -249,7 +304,7 @@ struct DNDPopover: View {
                     Button(L("结束勿扰")) { model.dnd(nil) }
                 }
             }
-        }.padding(20).background(surface).frame(width: 300).disabled(model.resting || !model.started).preferredColorScheme(theme.scheme).foregroundStyle(theme.ink).tint(accent).environment(\.appTheme, theme)
+        }.font(.system(size: 15)).controlSize(.large).padding(22).background(surface).frame(width: 352).disabled(model.resting || !model.started).preferredColorScheme(theme.scheme).foregroundStyle(theme.ink).tint(accent).environment(\.appTheme, theme)
     }
 }
 
@@ -261,24 +316,33 @@ struct TimeInput: View {
     let range: ClosedRange<Double>
     var unit = L("分钟")
     var step = 1.0
+    var fieldWidth: CGFloat = 148
     @State private var draft = ""
     @State private var invalid = false
     @FocusState private var focused: Bool
     var body: some View {
         VStack(alignment: .trailing, spacing: 3) {
-            HStack(spacing: 6) {
+            HStack(spacing: 10) {
                 Text(title)
-                Spacer(minLength: 8)
-                TextField(title, text: $draft)
-                    .textFieldStyle(.roundedBorder).frame(width: 56).multilineTextAlignment(.trailing)
-                    .focused($focused).onSubmit { commit(); focused = false }
-                    .accessibilityLabel(L("%@，单位%@", title, unit))
-                Text(unit).font(.caption).foregroundStyle(theme.muted)
-                Stepper(title, onIncrement: { adjust(step) }, onDecrement: { adjust(-step) }).labelsHidden()
+                Spacer(minLength: 6)
+                HStack(spacing: 10) {
+                    TextField(title, text: $draft)
+                        .textFieldStyle(.plain).monospacedDigit()
+                        .focused($focused).onSubmit { commit(); focused = false }
+                        .frame(height: FieldSize.height).contentShape(Rectangle())
+                        .onTapGesture { focused = true }
+                        .accessibilityLabel(L("%@，单位%@", title, unit))
+                    Text(unit).font(.system(size: 14)).foregroundStyle(theme.muted)
+                    Divider().frame(height: 22)
+                    Stepper(title, onIncrement: { adjust(step) }, onDecrement: { adjust(-step) })
+                        .labelsHidden().controlSize(.large)
+                        .scaleEffect(1.25).frame(width: 24, height: 32)
+                }.padding(.leading, 15).padding(.trailing, 10).frame(width: fieldWidth)
+                    .modifier(FieldBackground(focused: focused, invalid: invalid))
             }
             if invalid {
                 Text(L("请输入 %@–%@ 的整数", Int(range.lowerBound), Int(range.upperBound)))
-                    .font(.system(size: 10)).foregroundStyle(.orange)
+                    .font(.system(size: 13)).foregroundStyle(.orange)
             }
         }
         .onAppear { draft = String(Int(value)) }
@@ -306,52 +370,31 @@ struct SettingsView: View {
     private var accent: Color { theme.accent }
     private var surface: Color { theme.surface }
     var body: some View {
-        VStack(alignment: .leading, spacing: 24) {
+        VStack(alignment: .leading, spacing: 30) {
             settingsGroup(L("外观主题"), icon: "paintpalette") {
                 ThemePicker(model: model)
             }
             settingsGroup(L("计时与提醒"), icon: "timer") {
-                HStack {
-                    Text(L("计时方式"))
-                    Spacer()
-                    Picker(L("计时方式"), selection: model.binding(\.tracking)) {
-                        Text(L("自动监测")).tag(TrackingMode.automatic)
-                        Text(L("学习 / 视频：持续计时")).tag(TrackingMode.continuous)
-                    }.labelsHidden().frame(width: 230)
-                }
+                SettingsChoice(title: L("计时方式"), value: model.binding(\.tracking),
+                               options: [(.automatic, L("自动监测")), (.continuous, L("学习 / 视频：持续计时"))])
                 .help(L("自动监测：无操作满 2 分钟后扣除空闲；持续计时：清醒且未锁屏时累计。"))
-                TimeInput(title: L("提前提醒"), value: model.binding(\.warningSeconds), range: 10...120, unit: L("秒"), step: 10)
+                TimeInput(title: L("提前提醒"), value: model.binding(\.warningSeconds), range: 10...120, unit: L("秒"), step: 10, fieldWidth: FieldSize.settingsWidth)
                 HStack {
                     Text(L("播放提醒声音"))
                     Spacer()
                     Toggle(L("播放提醒声音"), isOn: model.binding(\.soundEnabled)).labelsHidden()
-                }
-                HStack {
-                    Text(L("休息方式"))
-                    Spacer()
-                    Picker(L("休息方式"), selection: model.binding(\.reminderStyle)) {
-                        Text(L("强制休息")).tag(ReminderStyle.strict)
-                        Text(L("可跳过休息")).tag(ReminderStyle.flexible)
-                        Text(L("仅提醒")).tag(ReminderStyle.soundOnly)
-                    }.labelsHidden().frame(width: 230)
-                }
+                }.frame(minHeight: FieldSize.height)
+                SettingsChoice(title: L("休息方式"), value: model.binding(\.reminderStyle),
+                               options: [(.strict, L("强制休息")), (.flexible, L("可跳过休息")), (.soundOnly, L("仅提醒"))])
                 .help(L("仅提醒会保留休息倒计时并推进番茄轮次，但不遮挡桌面。完成计时不代表已离开屏幕。"))
             }
             settingsGroup(L("通知状态"), icon: "bell") {
                 NotificationSettingsView(model: model)
             }
             settingsGroup(L("休息画面"), icon: "rectangle.inset.filled") {
-                HStack {
-                    Text(L("休息背景"))
-                    Spacer()
-                    Picker(L("休息背景"), selection: model.binding(\.background)) {
-                        Text(L("跟随主题")).tag(RestCore.BackgroundStyle.theme)
-                        Text(L("山间绿意")).tag(RestCore.BackgroundStyle.forest)
-                        Text(L("暮色远山")).tag(RestCore.BackgroundStyle.dusk)
-                        Text(L("安静纯色")).tag(RestCore.BackgroundStyle.plain)
-                        if model.customImage != nil { Text(L("我的壁纸")).tag(RestCore.BackgroundStyle.custom) }
-                    }.labelsHidden().frame(width: 230)
-                }
+                SettingsChoice(title: L("休息背景"), value: model.binding(\.background),
+                               options: [(.theme, L("跟随主题")), (.forest, L("山间绿意")), (.dusk, L("暮色远山")), (.plain, L("安静纯色"))]
+                                    + (model.customImage == nil ? [] : [(.custom, L("我的壁纸"))]))
                 HStack {
                     Button(L("选择本地图片…")) { model.chooseImage() }
                     Button(L("预览休息画面")) { model.previewBreak?() }
@@ -359,12 +402,15 @@ struct SettingsView: View {
                 }
             }
             settingsGroup(L("紧急退出快捷键"), icon: "keyboard") {
-                HStack {
-                    ShortcutRecorder(model: model).frame(width: 190, height: 30)
+                let controls = HStack {
+                    ShortcutRecorder(model: model).frame(width: 200, height: FieldSize.height)
                         .help(L("检查常用系统组合及当前全局占用；部分应用内部快捷键无法检测，建议选择少用组合。"))
                     Button(L("恢复默认")) { model.setEmergencyShortcut(.defaultShortcut) }
-                    Spacer()
-                    Button(L("安全练习退出快捷键")) { model.showingWelcome = true }
+                }
+                let practice = Button(L("安全练习退出快捷键")) { model.showingWelcome = true }
+                ViewThatFits(in: .horizontal) {
+                    HStack { controls; Spacer(minLength: 16); practice }
+                    VStack(alignment: .leading, spacing: 12) { controls; practice }
                 }
                 Text(L("长按 %@ 5 秒，松开任一键取消。", model.settings.emergencyShortcut.display))
                     .font(.system(size: 13)).foregroundStyle(theme.muted)
@@ -391,17 +437,17 @@ struct SettingsView: View {
                         .font(.caption).foregroundStyle(.orange)
                 }
             }
-        }.toggleStyle(.switch).disabled(model.resting)
+        }.font(.system(size: 15)).controlSize(.large).toggleStyle(.switch).disabled(model.resting)
     }
     private func settingsGroup<Content: View>(_ title: String, icon: String, @ViewBuilder content: () -> Content) -> some View {
         VStack(alignment: .leading, spacing: 16) {
             HStack(spacing: 9) {
                 Image(systemName: icon).foregroundStyle(accent)
                 Text(title)
-            }.font(.system(size: 16, weight: .semibold)).padding(.leading, 4)
-            VStack(alignment: .leading, spacing: 18) {
+            }.font(.system(size: 18, weight: .semibold)).padding(.leading, 4)
+            VStack(alignment: .leading, spacing: 20) {
                 content()
-            }.padding(20).frame(maxWidth: .infinity, alignment: .leading)
+            }.padding(24).frame(maxWidth: .infinity, alignment: .leading)
                 .background(surface.opacity(0.94), in: RoundedRectangle(cornerRadius: theme.panelRadius, style: .continuous))
                 .overlay(RoundedRectangle(cornerRadius: theme.panelRadius, style: .continuous).strokeBorder(theme.ink.opacity(0.07)))
         }

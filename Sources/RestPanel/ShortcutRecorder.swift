@@ -40,6 +40,8 @@ struct ShortcutRecorder: NSViewRepresentable {
     func makeNSView(context: Context) -> CaptureButton {
         let button = CaptureButton()
         button.bezelStyle = .rounded
+        button.controlSize = .large
+        button.font = .systemFont(ofSize: 14)
         button.setAccessibilityLabel(L("紧急退出快捷键，点击后按下新的组合"))
         button.target = button; button.action = #selector(CaptureButton.startCapture)
         return button
