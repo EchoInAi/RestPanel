@@ -61,6 +61,8 @@ public struct Settings: Codable, Equatable {
     }
     public var workSeconds: Double { (mode == .interval ? workMinutes : focusMinutes) * 60 }
     public var basicRestSeconds: Double { (mode == .interval ? restMinutes : shortRestMinutes) * 60 }
+
+    /// Compare durations in the selected mode so switching alone preserves both timers.
     public func changesCurrentCycle(from old: Settings) -> Bool {
         switch mode {
         case .interval:
@@ -164,6 +166,7 @@ public struct TimerEngine: Codable {
                                        graceRemaining: graceRemaining, idleDeferral: idleDeferral)
             cycle += 1
             workElapsed = previous?.elapsed ?? 0
+            // Focus always waits for confirmation. Interval timing keeps its previous pause state.
             paused = valid.mode == .pomodoro || previous?.paused == true
             warned = previous?.warned ?? false
             graceRemaining = previous?.graceRemaining ?? 0
