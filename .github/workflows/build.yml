@@ -17,10 +17,10 @@ on:
       target:
         description: macOS runner (full runs the three compatibility checks)
         type: choice
-        default: macos-15-intel
+        default: macos-26-intel
         options:
-          - macos-15-intel
           - macos-26-intel
+          - macos-15-intel
           - macos-15
           - macos-26
           - full
@@ -57,7 +57,7 @@ jobs:
         runner: >-
           ${{ fromJSON(
             inputs.target == 'full' && '["macos-15-intel", "macos-15", "macos-26"]' ||
-            format('["{0}"]', inputs.target || 'macos-15-intel')
+            format('["{0}"]', inputs.target || 'macos-26-intel')
           ) }}
     runs-on: ${{ matrix.runner }}
     steps:
