@@ -101,7 +101,8 @@ struct RootView: View {
                 Image(systemName: "paintpalette")
                 Text(theme.title)
             }.font(.system(size: 13, weight: .medium)).padding(.horizontal, 12).frame(height: 34)
-                .background(theme.surface, in: Capsule()).overlay(Capsule().strokeBorder(theme.line))
+                .background(theme.surface, in: Capsule())
+                .overlay(Capsule().strokeBorder(theme.line).allowsHitTesting(false))
         }.menuStyle(.borderlessButton).menuIndicator(.visible).fixedSize()
             .disabled(model.resting).help(L("切换主题"))
     }
@@ -188,14 +189,15 @@ private enum FieldSize {
 private struct FieldBackground: ViewModifier {
     @Environment(\.appTheme) private var theme
     var focused = false
+    var hovered = false
     var invalid = false
     func body(content: Content) -> some View {
         let shape = RoundedRectangle(cornerRadius: 12, style: .continuous)
         content
             .font(.system(size: 15, weight: .medium))
             .frame(height: FieldSize.height)
-            .background(theme.ink.opacity(0.032), in: shape)
-            .overlay(shape.strokeBorder(invalid ? .orange : focused ? theme.accent : theme.ink.opacity(0.14),
+            .background(theme.ink.opacity(hovered ? 0.055 : 0.032), in: shape)
+            .overlay(shape.strokeBorder(invalid ? .orange : focused ? theme.accent : theme.ink.opacity(hovered ? 0.24 : 0.14),
                                         lineWidth: focused || invalid ? 1.6 : 1).allowsHitTesting(false))
             .contentShape(shape)
     }
@@ -203,30 +205,129 @@ private struct FieldBackground: ViewModifier {
 
 private struct SettingsChoice<Value: Hashable>: View {
     @Environment(\.appTheme) private var theme
+    @Environment(\.isEnabled) private var isEnabled
     let title: String
     @Binding var value: Value
     let options: [(Value, String)]
+    @ViewState private var hovered = false
+    @ViewState private var menuOpen = false
+    @ViewState private var keyFocused = false
+
     var body: some View {
+        let selectedIndex = options.firstIndex { $0.0 == value } ?? 0
         let selected = options.first { $0.0 == value }?.1 ?? title
         HStack {
             Text(title)
             Spacer()
-            Menu {
-                Picker(title, selection: $value) {
-                    ForEach(options, id: \.0) { option in
-                        Text(option.1).tag(option.0)
+            HStack(spacing: 10) {
+                Text(selected).lineLimit(1).minimumScaleFactor(0.86)
+                Spacer(minLength: 0)
+                Image(systemName: "chevron.down").font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(theme.muted)
+            }
+            .padding(.horizontal, 15).frame(width: FieldSize.settingsWidth)
+            .modifier(FieldBackground(focused: menuOpen || keyFocused, hovered: hovered && isEnabled))
+            .opacity(isEnabled ? 1 : 0.45)
+            .accessibilityHidden(true)
+            .overlay {
+                ChoiceMenuTrigger(
+                    title: title,
+                    selectedTitle: selected,
+                    options: options.map(\.1),
+                    selectedIndex: selectedIndex,
+                    isEnabled: isEnabled,
+                    onOpenChange: { menuOpen = $0 },
+                    onFocusChange: { keyFocused = $0 },
+                    onSelect: { index in
+                        guard options.indices.contains(index) else { return }
+                        value = options[index].0
                     }
-                }.pickerStyle(.inline).labelsHidden()
-            } label: {
-                HStack(spacing: 10) {
-                    Text(selected).lineLimit(1).minimumScaleFactor(0.86)
-                    Spacer(minLength: 0)
-                    Image(systemName: "chevron.down").font(.system(size: 12, weight: .semibold))
-                        .foregroundStyle(theme.muted)
-                }.padding(.horizontal, 15).frame(width: FieldSize.settingsWidth)
-                    .modifier(FieldBackground())
-            }.menuStyle(.button).menuIndicator(.hidden).buttonStyle(.plain)
-                .accessibilityLabel(title).accessibilityValue(selected)
+                )
+            }
+            .onHover { hovered = $0 }
+        }
+    }
+}
+
+/// Native NSMenu trigger keeps dropdown tracking reliable across macOS SwiftUI updates and 1Hz clock ticks.
+private struct ChoiceMenuTrigger: NSViewRepresentable {
+    let title: String
+    let selectedTitle: String
+    let options: [String]
+    let selectedIndex: Int
+    let isEnabled: Bool
+    let onOpenChange: (Bool) -> Void
+    let onFocusChange: (Bool) -> Void
+    let onSelect: (Int) -> Void
+
+    func makeNSView(context: Context) -> ChoiceTriggerButton {
+        let button = ChoiceTriggerButton()
+        button.isBordered = false
+        button.title = ""
+        button.focusRingType = .none
+        button.setAccessibilityRole(.popUpButton)
+        button.target = button
+        button.action = #selector(ChoiceTriggerButton.openMenu)
+        return button
+    }
+
+    func updateNSView(_ button: ChoiceTriggerButton, context: Context) {
+        button.options = options
+        button.selectedIndex = selectedIndex
+        button.isEnabled = isEnabled
+        button.onOpenChange = onOpenChange
+        button.onFocusChange = onFocusChange
+        button.onSelect = onSelect
+        button.setAccessibilityLabel(title)
+        button.setAccessibilityValue(selectedTitle)
+    }
+
+    final class ChoiceTriggerButton: NSButton {
+        var options: [String] = []
+        var selectedIndex = 0
+        var onOpenChange: ((Bool) -> Void)?
+        var onFocusChange: ((Bool) -> Void)?
+        var onSelect: ((Int) -> Void)?
+
+        override func draw(_ dirtyRect: NSRect) {}
+
+        override func becomeFirstResponder() -> Bool {
+            let ok = super.becomeFirstResponder()
+            if ok { onFocusChange?(true) }
+            return ok
+        }
+
+        override func resignFirstResponder() -> Bool {
+            let ok = super.resignFirstResponder()
+            if ok { onFocusChange?(false) }
+            return ok
+        }
+
+        override func mouseDown(with event: NSEvent) {
+            guard isEnabled else { return }
+            openMenu()
+        }
+
+        @objc func openMenu() {
+            guard isEnabled, !options.isEmpty else { return }
+            let menu = NSMenu()
+            menu.autoenablesItems = false
+            menu.minimumWidth = bounds.width
+            for (index, label) in options.enumerated() {
+                let item = NSMenuItem(title: label, action: #selector(selectItem(_:)), keyEquivalent: "")
+                item.target = self
+                item.tag = index
+                item.state = index == selectedIndex ? .on : .off
+                menu.addItem(item)
+            }
+            onOpenChange?(true)
+            let origin = NSPoint(x: 0, y: isFlipped ? bounds.height + 4 : -4)
+            menu.popUp(positioning: nil, at: origin, in: self)
+            onOpenChange?(false)
+        }
+
+        @objc private func selectItem(_ sender: NSMenuItem) {
+            onSelect?(sender.tag)
         }
     }
 }
@@ -481,7 +582,7 @@ struct SettingsView: View {
                 content()
             }.padding(24).frame(maxWidth: .infinity, alignment: .leading)
                 .background(surface.opacity(0.94), in: RoundedRectangle(cornerRadius: theme.panelRadius, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: theme.panelRadius, style: .continuous).strokeBorder(theme.ink.opacity(0.07)))
+                .overlay(RoundedRectangle(cornerRadius: theme.panelRadius, style: .continuous).strokeBorder(theme.ink.opacity(0.07)).allowsHitTesting(false))
         }
     }
 

@@ -43,7 +43,7 @@ struct DashboardView: View {
             TrackingModeMenu(model: model).fixedSize()
                 .padding(.horizontal, 10).frame(height: 36)
                 .background(theme.surface, in: Capsule())
-                .overlay(Capsule().strokeBorder(theme.line))
+                .overlay(Capsule().strokeBorder(theme.line).allowsHitTesting(false))
         }
     }
 
