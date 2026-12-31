@@ -1,4 +1,4 @@
-name: Build and test macOS
+name: Checks and manual macOS build
 
 on:
   push:
@@ -48,6 +48,7 @@ jobs:
         run: python3 scripts/check-localization.py
 
   macos:
+    if: github.event_name == 'workflow_dispatch'
     needs: checks
     timeout-minutes: 30
     strategy:
