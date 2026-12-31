@@ -9,13 +9,21 @@
 
 <p align="center">
   <strong><a href="https://github.com/EchoInAi/RestPanel/releases/download/v1.19/RestPanel-v1.19-macOS-universal.zip">下载 v1.19 预览版 ↓</a></strong>
+  · <a href="#安装和第一次使用">安装说明</a>
   · <a href="https://github.com/EchoInAi/RestPanel/releases/tag/v1.19">发布说明与校验值</a>
   · <a href="docs/英文说明-codex-2026-10-21-v1.0.md">English</a>
 </p>
 
 <p align="center">macOS 13 及以上 · Apple Silicon / Intel 通用 · 中文 / English · MIT</p>
 
-![双环主题下，左侧显示剩余分钟，右侧显示秒数](docs/images/到点_双环_04.png)
+<a name="主题预览"></a>
+
+| 多巴胺（默认） | 双环 |
+| :---: | :---: |
+| ![多巴胺概览，数字倒计时和彩色插画](docs/images/到点_中文概览_01.png) | ![双环概览，左右表盘分别显示分和秒](docs/images/到点_双环_04.png) |
+| ![多巴胺休息画面，闭眼插画和三分钟倒计时](docs/images/到点_多巴胺休息_07.png) | ![双环休息画面，两个表盘显示三分钟倒计时](docs/images/到点_休息画面_02.png) |
+
+<p align="center">点右上角的调色板即可切换主题，倒计时不会中断。</p>
 
 ## 安装和第一次使用
 
@@ -50,15 +58,6 @@
 - **强制休息**　休息画面覆盖所有显示器。首次选择时，需要在普通窗口里练习一次紧急退出。
 
 **紧急退出请同时按住 <kbd>Control</kbd> + <kbd>Esc</kbd> 5 秒**，中途松开会取消。可以在「偏好设置 → 紧急退出快捷键」更换组合并重新练习。
-
-## 主题预览
-
-点右上角的调色板即可切换主题，倒计时不会中断。
-
-| 多巴胺（默认） | 双环 |
-| :---: | :---: |
-| ![多巴胺概览，数字倒计时和彩色插画](docs/images/到点_中文概览_01.png) | ![双环概览，左右表盘分别显示分和秒](docs/images/到点_双环_04.png) |
-| ![多巴胺休息画面，闭眼插画和三分钟倒计时](docs/images/到点_多巴胺休息_07.png) | ![双环休息画面，两个表盘显示三分钟倒计时](docs/images/到点_休息画面_02.png) |
 
 在[偏好设置](docs/images/到点_偏好设置_06.png)里还能更换休息背景、打开悬浮倒计时或设置登录后自动启动。
 
